@@ -85,11 +85,27 @@
 
 ## 기술 스택
 
-개발 도구 미정 (React Native(Expo) 또는 Flutter). 정해지면 언어, 버전, 패키지 매니저를 여기 적는다.
+- **React Native + Expo SDK 58** (React Native 0.88, React 19.3), TypeScript, npm.
+- 사용 중인 Expo 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림). 웹 실행용 `react-native-web`.
+- **Expo Router는 쓰지 않는다.** — 이유: 모든 화면이 액정 안에서 바뀌고 키패드는 항상 보이므로, 화면 전환은 액정 안의 자체 화면 쌓기로 만든다.
+- **키패드 키는 `Pressable`이 아니라 `onPointerDown`으로 만든다.** — 이유: 웹에서 `Pressable`은 아주 빠른 탭의 `onPressIn`을 건너뛰었다(2026-11-30 확인). 키는 손가락이 닿는 즉시 반응해야 한다.
+- **Expo는 SDK마다 API가 바뀐다. 기억으로 코드를 쓰지 말고** `package.json`의 `expo` 주 버전에 맞는 문서(`https://docs.expo.dev/versions/v58.0.0/`)를 확인한다.
+- 패키지는 `npm install`이 아니라 `npx expo install <패키지>`로 추가한다. — 이유: SDK와 맞는 버전을 골라 준다.
+- 네이티브 코드가 있는 라이브러리를 추가하면 Expo Go로는 안 되고 개발 빌드(`eas build --profile development`)가 필요하다. `ios/`, `android/` 폴더는 만들지도 고치지도 않는다(설정은 `app.json`과 config plugin으로).
 
 ## 필수 커맨드
 
-개발 도구가 정해지면 설치, 실행(아이폰·웹), 테스트(P0, P1), 린트 커맨드를 여기 적는다.
+| 할 일 | 커맨드 |
+| --- | --- |
+| 설치 | `npm install` |
+| 개발 서버 (아이폰은 Expo Go로 QR 스캔) | `npx expo start` |
+| 웹 실행 | `npx expo start --web` |
+| 웹 빌드 (스크린샷 검사용, `dist/`) | `npm run build:web` |
+| 타입 검사 + 린트 | `npm run check` |
+| 테스트 (P0, P1) | 아직 없음. 입력기 작업 때 도입한다 |
+
+- 클라우드 환경에서는 `api.expo.dev` 접속이 막혀 있어 Expo 커맨드 앞에 `EXPO_OFFLINE=1`을 붙인다.
+- 화면 확인은 `npm run build:web` 후 `dist/`를 띄워 Playwright로 스크린샷을 찍는다. 화면 폭은 아이폰 기준 390×844.
 
 ## 디렉토리 구조
 
@@ -98,6 +114,9 @@ CLAUDE.md          작업 규칙 (이 파일)
 INBOX.md           사람이 적는 지시·감상
 STATUS.md          진행 상황, 인수인계
 docs/              기획서, 디자인 스펙, 참고자료 적용점
+App.tsx, index.ts  앱 진입점
+src/               앱 코드. src/prototype/은 준비 단계 시험용(나중에 지움)
+assets/            앱 아이콘, 소리(assets/sounds/)
 design/pixel/      확정 픽셀 폰 (1x 원본 + 8x 확대본). 1x는 덮어쓰지 않음
 design/illustration/  비교용, 사용 안 함
 design/source/     이미지 생성 원본 (워터마크 있음, 앱에 쓰지 않음)
