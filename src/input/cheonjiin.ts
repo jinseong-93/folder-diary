@@ -1,7 +1,7 @@
 // 천지인 입력기: 키 입력을 자모 조각(토큰)으로 쌓고, 조각들을 한글로 조합해 보여 준다. 화면과 무관한 순수 로직.
 import { MAX_BYTES, textBytes } from '../text/measure';
 
-export type InputKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '0' | '*' | '#' | 'right' | 'delete' | 'clear';
+export type InputKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '0' | '*' | '#' | 'left' | 'right' | 'delete' | 'clear';
 export type Mode = 'ko' | 'en' | 'num';
 
 /** 같은 키를 이 시간 안에 다시 누르면 글자가 바뀌고, 넘으면 다음 글자로 넘어간다 */
@@ -13,7 +13,12 @@ type OtherToken = { t: 'x'; ch: string; key?: string; idx?: number };
 type Token = ConsToken | VowelToken | OtherToken;
 
 export type InputState = {
+  /** 커서 왼쪽의 확정된 글자 */
+  before: string;
+  /** 커서 자리에서 조합 중인 자모 조각 */
   tokens: Token[];
+  /** 커서 오른쪽 글자 */
+  after: string;
   mode: Mode;
   lastKey: string | null;
   lastAt: number;
@@ -96,7 +101,7 @@ export const DOUBLE_JONG: Record<string, string> = {
   ㅂㅅ: 'ㅄ',
 };
 
-export const emptyInput = (): InputState => ({ tokens: [], mode: 'ko', lastKey: null, lastAt: 0, sealed: true });
+export const emptyInput = (): InputState => ({ before: '', tokens: [], after: '', mode: 'ko', lastKey: null, lastAt: 0, sealed: true });
 
 const consChar = (t: ConsToken) => CONSONANT_CYCLES[t.key][t.idx];
 const vowelChar = (t: VowelToken) => VOWELS[t.strokes];
@@ -161,10 +166,24 @@ export function compose(tokens: Token[]): string {
   return out;
 }
 
-export const inputText = (s: InputState) => compose(s.tokens);
-/** 보낼 때 쓰는 글자: 아직 모음이 안 된 ·, ‥ 조각을 빼고 다시 조합한다 (가+ㄱ+· → 각) */
-export const finalText = (s: InputState) =>
-  compose(s.tokens.filter((t) => !(t.t === 'v' && INTERMEDIATE.has(VOWELS[t.strokes]))));
+/** 아직 모음이 안 된 ·, ‥ 조각을 빼고 다시 조합한다 (가+ㄱ+· → 각) */
+const settle = (tokens: Token[]) => compose(tokens.filter((t) => !(t.t === 'v' && INTERMEDIATE.has(VOWELS[t.strokes]))));
+
+/** 화면에 보이는 글자 전체 */
+export const inputText = (s: InputState) => s.before + compose(s.tokens) + s.after;
+/** 보낼 때 쓰는 글자 */
+export const finalText = (s: InputState) => s.before + settle(s.tokens) + s.after;
+/** 커서 위치 (글자 수, 앞에서부터) */
+export const cursorIndex = (s: InputState) => [...s.before + compose(s.tokens)].length;
+/** 글자가 하나도 없는지 */
+export const isEmpty = (s: InputState) => !s.before && !s.tokens.length && !s.after;
+
+/** 조합 중인 조각을 확정하고 커서를 글자 위치 index로 옮긴다 (↑↓ 줄 이동에 쓴다) */
+export function moveCursorTo(state: InputState, index: number): InputState {
+  const chars = [...state.before + settle(state.tokens) + state.after];
+  const i = Math.max(0, Math.min(chars.length, index));
+  return { ...state, before: chars.slice(0, i).join(''), tokens: [], after: chars.slice(i).join(''), sealed: true, lastKey: null };
+}
 
 /** 같은 키를 다시 누르면 마지막 글자가 바뀌는 중인지 (자음 순환·영문 순환). 화면에서 밑줄로 보여 준다. */
 export function isCycling(state: InputState, now: number): boolean {
@@ -182,18 +201,26 @@ export function press(state: InputState, key: InputKey, now: number): PressResul
   const last = tokens[tokens.length - 1];
 
   const accept = (next: Token[], extra: Partial<InputState> = {}): PressResult => {
-    const bytes = textBytes(compose(next));
+    const bytes = textBytes(state.before + compose(next) + state.after);
     if (bytes === undefined || bytes > MAX_BYTES) return { state: { ...base, sealed: true }, blocked: true };
     return { state: { ...base, tokens: next, sealed: false, ...extra }, blocked: false };
   };
 
+  const moved = (index: number): PressResult => ({ state: { ...moveCursorTo(state, index), lastKey: key, lastAt: now }, blocked: false });
+
   switch (key) {
     case 'right':
-      return { state: { ...base, sealed: true }, blocked: false };
+      // 조합 중이면 먼저 다음 글자로 넘기기만 한다. 넘긴 뒤에는 커서를 오른쪽으로.
+      if ((tokens.length && !state.sealed) || !state.after) return { state: { ...base, sealed: true }, blocked: false };
+      return moved(cursorIndex(state) + 1);
+    case 'left':
+      return moved(cursorIndex(state) - 1);
     case 'delete':
-      return { state: { ...base, tokens: tokens.slice(0, -1), sealed: true }, blocked: false };
+      // 조합 중이면 자모 하나, 아니면 커서 앞 글자 하나
+      if (tokens.length) return { state: { ...base, tokens: tokens.slice(0, -1), sealed: true }, blocked: false };
+      return { state: { ...base, before: [...state.before].slice(0, -1).join(''), sealed: true }, blocked: false };
     case 'clear':
-      return { state: { ...base, tokens: [], sealed: true }, blocked: false };
+      return { state: { ...base, before: '', tokens: [], after: '', sealed: true }, blocked: false };
     case '*':
       return { state: { ...base, mode: MODES[(MODES.indexOf(state.mode) + 1) % MODES.length], sealed: true }, blocked: false };
     case '#':

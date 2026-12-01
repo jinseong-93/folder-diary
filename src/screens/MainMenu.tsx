@@ -14,6 +14,7 @@ export default function MainMenu() {
       items={[
         { label: '문자 쓰기', onSelect: () => nav.push('compose') },
         { label: '보낸문자함', onSelect: () => nav.push('outbox') },
+        { label: '사용법', onSelect: () => nav.push('help') },
         { label: '기기 시험', onSelect: dev.openRiskTest },
       ]}
     />

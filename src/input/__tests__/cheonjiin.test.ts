@@ -178,3 +178,52 @@ describe('input_cheonjiin_compose: 순환 중 표시', () => {
     expect(isCycling(press(s, '1', 600).state, 700)).toBe(false); // 모음은 순환하지 않는다
   });
 });
+
+describe('input_cheonjiin_compose: 커서 이동', () => {
+  const { cursorIndex, moveCursorTo, inputText: textOf } = jest.requireActual('../cheonjiin') as typeof import('../cheonjiin');
+  const run = (seq: string, start = emptyInput()) =>
+    typeKeys(seq.split(' ').filter(Boolean) as InputKey[], { state: start }).state;
+
+  test('← 로 옮기면 조합 중 글자가 확정되고 커서가 한 글자 앞으로', () => {
+    const s = run('4 1 2 5 1 2 left');
+    expect(textOf(s)).toBe('가나');
+    expect(cursorIndex(s)).toBe(1);
+  });
+
+  test('가운데에 넣으면 앞뒤 글자와 섞이지 않는다', () => {
+    const s = run('4 1 2 5 1 2 left 6 1 2');
+    expect(textOf(s)).toBe('가다나');
+    expect(cursorIndex(s)).toBe(2);
+  });
+
+  test('가운데에서 지우기는 커서 앞 글자 하나', () => {
+    const s = run('4 1 2 5 1 2 6 1 2 left delete');
+    expect(textOf(s)).toBe('가다');
+    expect(cursorIndex(s)).toBe(1);
+  });
+
+  test('→ 는 조합 중이면 넘기기만, 아니면 커서를 오른쪽으로', () => {
+    let s = run('4 1 2 5 1 2 left left');
+    expect(cursorIndex(s)).toBe(0);
+    s = run('right', s);
+    expect(cursorIndex(s)).toBe(1);
+    s = run('4', s); // ㄱ 조합 중
+    s = run('right', s); // 넘기기만
+    expect(textOf(s)).toBe('가ㄱ나');
+    expect(cursorIndex(s)).toBe(2);
+    s = run('right', s); // 이제 커서 이동
+    expect(cursorIndex(s)).toBe(3);
+  });
+
+  test('moveCursorTo는 글자 위치로 옮긴다 (줄 이동용)', () => {
+    const s = moveCursorTo(run('4 1 2 5 1 2 6 1 2'), 1);
+    expect(textOf(s)).toBe('가나다');
+    expect(cursorIndex(s)).toBe(1);
+  });
+
+  test('가운데에 넣어도 80바이트를 넘으면 막힌다', () => {
+    const full = moveCursorTo(run([...'가'.repeat(40)].map((_, i) => (i ? 'right 4 1 2' : '4 1 2')).join(' ')), 10);
+    const r = press(full, '4', 99_999_999);
+    expect(r.blocked).toBe(true);
+  });
+});

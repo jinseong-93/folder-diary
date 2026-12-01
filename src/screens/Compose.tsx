@@ -1,41 +1,59 @@
-// 문자 쓰기: 천지인으로 입력하고, 바이트를 세고, 통화 키나 왼쪽 소프트키로 보낸다.
+// 문자 쓰기: 천지인으로 입력하고, 방향키로 커서를 옮기고, 통화 키·OK로 보낸다. 왼쪽 소프트키는 옵션 메뉴.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
+import { HELP_SEEN_KEY } from '../data/flags';
 import { heavyFeedback, warnFeedback } from '../feedback';
-import { AUTO_ADVANCE_MS, emptyInput, finalText, inputText, isCycling, press, type InputKey, type InputState } from '../input/cheonjiin';
-import { setKeyLabelMode } from '../phone/keyLabels';
+import {
+  cursorIndex,
+  emptyInput,
+  finalText,
+  inputText,
+  isCycling,
+  isEmpty,
+  moveCursorTo,
+  press,
+  type InputKey,
+  type InputState,
+  type Mode,
+} from '../input/cheonjiin';
 import { LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
+import NumberMenu from '../lcd/NumberMenu';
 import { useKeys, useNav } from '../nav/Navigator';
-import { MAX_BYTES, textBytes, textWidth, wrapText } from '../text/measure';
+import { setKeyLabelMode } from '../phone/keyLabels';
+import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes } from '../text/measure';
 
 const BODY_LINES = 5;
 const MODE_LABEL = { ko: '한', en: 'A', num: '1' } as const;
-const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#', 'right']);
+const MODE_NAME = { ko: '한글', en: '영문', num: '숫자' } as const;
+const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#', 'left', 'right']);
 
 export default function Compose() {
   const nav = useNav();
   const [input, setInput] = useState<InputState>(emptyInput);
-  const [cursorOn, setCursorOn] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [warn, setWarn] = useState(0);
-  const [, setAdvanced] = useState(0);
   // 키가 화면이 다시 그려지기 전에 연달아 들어와도 앞 입력을 잃지 않도록 최신 상태를 따로 둔다.
   const inputRef = useRef(input);
 
-  // 커서 깜빡임. 키를 누르면 켜진 채로 다시 시작한다.
+  const update = (next: InputState) => {
+    inputRef.current = next;
+    setInput(next);
+  };
+
+  // 처음 문자를 쓸 때 한 번만 사용법을 보여 준다.
   useEffect(() => {
-    const id = setInterval(() => setCursorOn((v) => !v), 500);
-    return () => clearInterval(id);
-  }, [input]);
+    AsyncStorage.getItem(HELP_SEEN_KEY)
+      .then((seen) => {
+        if (!seen) nav.push('help', { firstRun: true });
+      })
+      .catch(() => {});
+    // 처음 들어올 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 숫자 키 옆 글자를 지금 입력 모드에 맞춘다. 화면을 나가면 한글로 돌려 놓는다.
   useEffect(() => setKeyLabelMode(input.mode), [input.mode]);
   useEffect(() => () => setKeyLabelMode('ko'), []);
-
-  // 자동 넘김 시각에 다시 그려 밑줄을 지운다.
-  useEffect(() => {
-    if (input.sealed) return;
-    const id = setTimeout(() => setAdvanced((n) => n + 1), AUTO_ADVANCE_MS + 10);
-    return () => clearTimeout(id);
-  }, [input]);
 
   // 80바이트 경고: 바이트 표시가 세 번 깜빡인다.
   useEffect(() => {
@@ -46,9 +64,7 @@ export default function Compose() {
 
   const apply = (key: InputKey) => {
     const r = press(inputRef.current, key, Date.now());
-    inputRef.current = r.state;
-    setInput(r.state);
-    setCursorOn(true);
+    update(r.state);
     if (r.blocked) {
       warnFeedback();
       setWarn(6);
@@ -64,15 +80,102 @@ export default function Compose() {
     nav.replace('sending', { text });
   };
 
+  const clearAll = () => {
+    if (isEmpty(inputRef.current)) return;
+    heavyFeedback();
+    apply('clear');
+  };
+
+  const setMode = (mode: Mode) => update({ ...moveCursorTo(inputRef.current, cursorIndex(inputRef.current)), mode });
+
+  const header = (
+    <Header text={inputText(input)} mode={input.mode} flash={warn % 2 === 1} />
+  );
+
+  if (menuOpen) {
+    const nextMode: Mode = input.mode === 'ko' ? 'en' : input.mode === 'en' ? 'num' : 'ko';
+    const close = () => setMenuOpen(false);
+    return (
+      <NumberMenu
+        title="옵션"
+        onBack={close}
+        items={[
+          { label: '전송', onSelect: send },
+          {
+            label: `${MODE_NAME[nextMode]}으로 입력`,
+            onSelect: () => {
+              setMode(nextMode);
+              close();
+            },
+          },
+          {
+            label: '전체 지우기',
+            onSelect: () => {
+              clearAll();
+              close();
+            },
+          },
+          { label: '사용법', onSelect: () => nav.push('help') },
+        ]}
+      />
+    );
+  }
+
+  return (
+    <Editor input={input} header={header} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
+  );
+}
+
+function Header({ text, mode, flash }: { text: string; mode: Mode; flash: boolean }) {
+  const bytes = textBytes(text) ?? MAX_BYTES;
+  return (
+    <>
+      <LcdBox x={0} y={lineTop(0)} w={LCD_COLS} h={LINE_H - 1} />
+      <LcdText x={MARGIN_X} y={lineTop(0)} inverse>
+        문자 쓰기
+      </LcdText>
+      {flash ? null : <RightText y={lineTop(0)} text={`${MODE_LABEL[mode]} ${bytes}/${MAX_BYTES}`} inverse />}
+    </>
+  );
+}
+
+type EditorProps = {
+  input: InputState;
+  header: React.ReactNode;
+  apply: (key: InputKey) => void;
+  update: (s: InputState) => void;
+  inputRef: React.RefObject<InputState>;
+  onSend: () => void;
+  onClearAll: () => void;
+  onMenu: () => void;
+};
+
+/** 글자와 커서를 그리고 키를 받는 부분. 옵션 메뉴가 열리면 빠지고 메뉴가 키를 받는다. */
+function Editor({ input, header, apply, update, inputRef, onSend, onClearAll, onMenu }: EditorProps) {
+  const [, setTick] = useState(0);
+
+  // 커서 깜빡임과 자동 넘김(밑줄 지우기)을 위해 자주 다시 그린다.
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 100);
+    return () => clearInterval(id);
+  }, []);
+
   const text = inputText(input);
-  const empty = input.tokens.length === 0;
+  const { lines, caret } = layoutText(text, TEXT_WIDTH);
+  const at = cursorIndex(input);
+  const empty = isEmpty(input);
+
+  /** ↑↓: 한 줄 위·아래의 가장 가까운 자리로 */
+  const moveLine = (d: number) => {
+    const cur = inputRef.current;
+    const lay = layoutText(inputText(cur), TEXT_WIDTH);
+    const target = caretOnLine(lay.caret, cursorIndex(cur), d);
+    if (target >= 0) update(moveCursorTo(cur, target));
+  };
 
   useKeys(({ key, type }) => {
     if (type === 'long') {
-      if (key === 'softRight' && inputRef.current.tokens.length > 0) {
-        heavyFeedback();
-        apply('clear');
-      }
+      if (key === 'softRight') onClearAll();
       return true;
     }
     if (type !== 'down') return false;
@@ -80,56 +183,64 @@ export default function Compose() {
       apply(key as InputKey);
       return true;
     }
+    if (key === 'up' || key === 'down') {
+      moveLine(key === 'up' ? -1 : 1);
+      return true;
+    }
     if (key === 'softRight') {
-      if (empty) return false; // 빈 문자에서는 뒤로
+      if (isEmpty(inputRef.current)) return false; // 빈 문자에서는 뒤로
       apply('delete');
       return true;
     }
-    if (key === 'call' || key === 'softLeft') {
-      send();
+    if (key === 'call' || key === 'ok') {
+      onSend();
+      return true;
+    }
+    if (key === 'softLeft') {
+      onMenu();
       return true;
     }
     return false;
   });
 
-  const bytes = textBytes(text) ?? MAX_BYTES;
-  const lines = wrapText(text, TEXT_WIDTH);
-  // 자음을 순환 중이면 마지막 글자에 밑줄. 넘어가면 밑줄 대신 깜빡이는 커서.
-  // eslint-disable-next-line react-hooks/purity -- 자동 넘김 여부는 지금 시각으로만 알 수 있다
-  const cycling = isCycling(input, Date.now());
-  const lastLine = lines[lines.length - 1];
-  const lastChar = [...lastLine].pop() ?? '';
-  const underline = cycling && lastChar ? { x: MARGIN_X + textWidth(lastLine) - textWidth(lastChar), w: textWidth(lastChar) - 1, line: lines.length - 1 } : null;
-  // 커서는 마지막 글자 바로 뒤. 줄이 꽉 찼으면 다음 줄 첫머리.
-  let cursorLine = lines.length - 1;
-  let cursorX = MARGIN_X + textWidth(lines[cursorLine]);
-  if (cursorX + 1 > MARGIN_X + TEXT_WIDTH) {
-    lines.push('');
-    cursorLine += 1;
-    cursorX = MARGIN_X;
-  }
-  const first = Math.max(0, lines.length - BODY_LINES);
-  const counter = `${MODE_LABEL[input.mode]} ${bytes}/${MAX_BYTES}`;
-  const counterFlash = warn % 2 === 1;
+  // 커서가 있는 줄이 보이도록 5줄을 고른다
+  const caretAt = caret[at];
+  const totalLines = Math.max(lines.length, caretAt.line + 1);
+  const first = Math.max(0, Math.min(caretAt.line, totalLines - BODY_LINES));
+  const rowY = (line: number) => lineTop(line - first + 1);
+
+  // 자음을 순환 중이면 커서 앞 글자에 밑줄. 넘어가면 밑줄 대신 깜빡이는 커서.
+  // 커서는 마지막으로 키를 누른 순간부터 0.5초마다 켜졌다 꺼진다 (누르면 켜진 채로 다시 시작).
+  // eslint-disable-next-line react-hooks/purity -- 깜빡임과 자동 넘김은 지금 시각으로만 알 수 있다
+  const now = Date.now();
+  const cycling = isCycling(input, now) && at > 0;
+  const cursorOn = Math.floor((now - input.lastAt) / 500) % 2 === 0;
+  const chars = [...text];
+  const prevChar = chars[at - 1];
+  const nextChar = chars[at];
+  const prevCaret = caret[at - 1];
 
   return (
     <>
-      <LcdBox x={0} y={lineTop(0)} w={LCD_COLS} h={LINE_H - 1} />
-      <LcdText x={MARGIN_X} y={lineTop(0)} inverse>
-        문자 쓰기
-      </LcdText>
-      {counterFlash ? null : <RightText y={lineTop(0)} text={counter} inverse />}
+      {header}
       {lines.slice(first, first + BODY_LINES).map((l, i) => (
         <LcdText key={i} x={MARGIN_X} y={lineTop(i + 1)}>
           {l}
         </LcdText>
       ))}
-      {underline ? (
-        <LcdBox x={underline.x} y={lineTop(underline.line - first + 1) + 8} w={underline.w} h={1} />
+      {cycling && prevCaret ? (
+        <LcdBox x={MARGIN_X + prevCaret.x} y={rowY(prevCaret.line) + 8} w={(charWidth(prevChar) ?? 8) - 1} h={1} />
+      ) : cursorOn && nextChar !== undefined && nextChar !== ' ' ? (
+        // 글자 사이에 커서가 있으면 다음 글자를 반전해 깜빡인다 (1픽셀 막대는 ㅏ를 ㅐ처럼 보이게 한다)
+        <LcdBox x={MARGIN_X + caretAt.x} y={rowY(caretAt.line)} w={charWidth(nextChar) ?? 8} h={LINE_H - 1}>
+          <LcdText x={0} y={0} inverse>
+            {nextChar}
+          </LcdText>
+        </LcdBox>
       ) : cursorOn ? (
-        <LcdBox x={cursorX} y={lineTop(cursorLine - first + 1) + 1} w={1} h={7} />
+        <LcdBox x={MARGIN_X + caretAt.x} y={rowY(caretAt.line) + 1} w={nextChar === ' ' ? 3 : 1} h={7} />
       ) : null}
-      <SoftKeys left={empty ? undefined : '전송'} right={empty ? '뒤로' : '지우기'} />
+      <SoftKeys left="옵션" right={empty ? '뒤로' : '지우기'} />
     </>
   );
 }

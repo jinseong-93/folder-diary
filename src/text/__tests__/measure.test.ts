@@ -43,3 +43,30 @@ describe('wrapText: 글자 단위 줄 나누기', () => {
     expect(wrapText('가'.repeat(9) + ' 나', 72)).toEqual(['가'.repeat(9), '나']);
   });
 });
+
+describe('layoutText: 커서 자리', () => {
+  const { layoutText, caretOnLine } = jest.requireActual('../measure') as typeof import('../measure');
+  test('글자마다 커서 자리, 끝 자리', () => {
+    const { lines, caret } = layoutText('가나', 72);
+    expect(lines).toEqual(['가나']);
+    expect(caret).toEqual([{ line: 0, x: 0 }, { line: 0, x: 8 }, { line: 0, x: 16 }]);
+  });
+  test('줄이 꽉 차면 끝 자리는 다음 줄 첫머리', () => {
+    const { caret } = layoutText('가'.repeat(9), 72);
+    expect(caret[9]).toEqual({ line: 1, x: 0 });
+  });
+  test('↑↓ 는 같은 가로 위치에 가장 가까운 자리로', () => {
+    const { caret } = layoutText('가'.repeat(12), 72);
+    expect(caretOnLine(caret, 11, -1)).toBe(2); // 둘째 줄 셋째 자리 → 첫 줄 셋째 자리
+    expect(caretOnLine(caret, 2, 1)).toBe(11);
+    expect(caretOnLine(caret, 2, -1)).toBe(-1);
+  });
+});
+
+describe('render_lcd_no_overflow: 사용법 글자', () => {
+  test('사용법 모든 줄이 한 줄(72픽셀)에 들어간다', () => {
+    const { HELP_PAGES } = jest.requireActual('../../screens/helpPages') as typeof import('../../screens/helpPages');
+    const { textWidth: w } = jest.requireActual('../measure') as typeof import('../measure');
+    for (const p of HELP_PAGES) for (const l of p.lines) expect([l, w(l) <= 72]).toEqual([l, true]);
+  });
+});

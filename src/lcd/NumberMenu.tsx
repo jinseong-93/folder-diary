@@ -7,12 +7,25 @@ export type MenuItem = { label: string; onSelect: () => void };
 
 const VISIBLE = 4; // 제목줄 아래, 소프트키 줄 위에 보이는 항목 수 (줄 1~4, 줄 5는 비워 숨 쉴 틈)
 
-export default function NumberMenu({ title, items, back = true }: { title: string; items: MenuItem[]; back?: boolean }) {
+type Props = {
+  title: string;
+  items: MenuItem[];
+  /** 오른쪽 소프트키 '뒤로' 표시 */
+  back?: boolean;
+  /** 뒤로를 직접 처리할 때 (화면 안에 띄운 메뉴). 없으면 화면을 하나 뒤로 간다. */
+  onBack?: () => void;
+};
+
+export default function NumberMenu({ title, items, back = true, onBack }: Props) {
   const [index, setIndex] = useState(0);
   const first = Math.min(Math.max(0, index - VISIBLE + 1), Math.max(0, items.length - VISIBLE));
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return false;
+    if (key === 'softRight' && onBack) {
+      onBack();
+      return true;
+    }
     if (key === 'up') {
       setIndex((i) => (i - 1 + items.length) % items.length);
       return true;

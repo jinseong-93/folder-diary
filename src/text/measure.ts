@@ -46,9 +46,15 @@ export function textWidth(text: string): number {
   return w;
 }
 
-/** 폭 maxWidth(글꼴 픽셀) 안에 들어가게 글자 단위로 줄을 나눈다. 당시 폰처럼 단어가 아니라 글자에서 끊는다. */
-export function wrapText(text: string, maxWidth: number): string[] {
+export type Caret = { line: number; x: number };
+
+/**
+ * 폭 maxWidth(글꼴 픽셀) 안에 들어가게 글자 단위로 줄을 나눈다. 당시 폰처럼 단어가 아니라 글자에서 끊는다.
+ * caret[i]는 i번째 글자 앞 커서 자리, caret[글자 수]는 끝 자리. 끝 자리가 줄 끝에 꽉 차면 다음 줄 첫머리.
+ */
+export function layoutText(text: string, maxWidth: number): { lines: string[]; caret: Caret[] } {
   const lines: string[] = [];
+  const caret: Caret[] = [];
   let line = '';
   let w = 0;
   for (const ch of text) {
@@ -57,11 +63,32 @@ export function wrapText(text: string, maxWidth: number): string[] {
       lines.push(line);
       line = '';
       w = 0;
-      if (ch === ' ') continue; // 줄 첫머리 띄어쓰기는 버린다
+      if (ch === ' ') {
+        // 줄 첫머리 띄어쓰기는 그리지 않는다
+        caret.push({ line: lines.length, x: 0 });
+        continue;
+      }
     }
+    caret.push({ line: lines.length, x: w });
     line += ch;
     w += cw;
   }
   lines.push(line);
-  return lines;
+  caret.push(w + 1 > maxWidth ? { line: lines.length, x: 0 } : { line: lines.length - 1, x: w });
+  return { lines, caret };
+}
+
+export function wrapText(text: string, maxWidth: number): string[] {
+  return layoutText(text, maxWidth).lines;
+}
+
+/** 한 줄 위·아래에서 가로 위치가 가장 가까운 커서 자리. 없으면 -1. */
+export function caretOnLine(caret: Caret[], from: number, dLine: number): number {
+  const target = caret[from].line + dLine;
+  let best = -1;
+  caret.forEach((c, i) => {
+    if (c.line !== target) return;
+    if (best === -1 || Math.abs(c.x - caret[from].x) < Math.abs(caret[best].x - caret[from].x)) best = i;
+  });
+  return best;
 }
