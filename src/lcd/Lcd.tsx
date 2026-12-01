@@ -74,6 +74,26 @@ export function LcdInverseLine({ line, text, right }: { line: number; text: stri
   );
 }
 
+/** 맨 아래 줄(줄 6)의 소프트키 이름. 왼쪽·오른쪽 소프트키 버튼 바로 위에 놓인다. */
+export function SoftKeys({ left, center, right }: { left?: string; center?: string; right?: string }) {
+  const y = lineTop(6);
+  return (
+    <>
+      {left ? (
+        <LcdText x={MARGIN_X} y={y}>
+          {left}
+        </LcdText>
+      ) : null}
+      {center ? (
+        <LcdText x={Math.round((LCD_COLS - textWidth(center)) / 2)} y={y}>
+          {center}
+        </LcdText>
+      ) : null}
+      {right ? <RightText y={y} text={right} /> : null}
+    </>
+  );
+}
+
 /** 오른쪽 끝에 붙여 쓰는 글자 */
 export function RightText({ y, text, inverse }: { y: number; text: string; inverse?: boolean }) {
   return (

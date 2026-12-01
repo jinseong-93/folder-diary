@@ -26,7 +26,7 @@ function nowMs() {
   return performance.now();
 }
 
-export default function RiskTestScreen() {
+export default function RiskTestScreen({ onClose }: { onClose?: () => void }) {
   const [typed, setTyped] = useState('');
   const [hapticsOn, setHapticsOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
@@ -90,6 +90,7 @@ export default function RiskTestScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>준비 단계 시험</Text>
+      {onClose ? <Toggle label="폰 화면으로 돌아가기" on={false} onPress={onClose} /> : null}
 
       <Text style={styles.section}>1. 키 반응 · 진동 · 버튼음</Text>
       <View style={styles.lcd}>

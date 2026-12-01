@@ -1,0 +1,59 @@
+// 번호 메뉴: 숫자 키로 바로 고르고, 방향키로 움직이고, OK·왼쪽 소프트키로 연다. 고른 줄은 반전된다.
+import { useState } from 'react';
+import { useKeys } from '../nav/Navigator';
+import { LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, SoftKeys } from './Lcd';
+
+export type MenuItem = { label: string; onSelect: () => void };
+
+const VISIBLE = 4; // 제목줄 아래, 소프트키 줄 위에 보이는 항목 수 (줄 1~4, 줄 5는 비워 숨 쉴 틈)
+
+export default function NumberMenu({ title, items, back = true }: { title: string; items: MenuItem[]; back?: boolean }) {
+  const [index, setIndex] = useState(0);
+  const first = Math.min(Math.max(0, index - VISIBLE + 1), Math.max(0, items.length - VISIBLE));
+
+  useKeys(({ key, type }) => {
+    if (type !== 'down') return false;
+    if (key === 'up') {
+      setIndex((i) => (i - 1 + items.length) % items.length);
+      return true;
+    }
+    if (key === 'down') {
+      setIndex((i) => (i + 1) % items.length);
+      return true;
+    }
+    if (key === 'ok' || key === 'softLeft') {
+      items[index]?.onSelect();
+      return true;
+    }
+    const n = Number(key);
+    if (key >= '1' && key <= '9' && n <= items.length) {
+      setIndex(n - 1);
+      items[n - 1].onSelect();
+      return true;
+    }
+    return false;
+  });
+
+  return (
+    <>
+      <LcdInverseLine line={0} text={title} />
+      {items.slice(first, first + VISIBLE).map((item, i) => {
+        const n = first + i;
+        const selected = n === index;
+        const y = lineTop(i + 1) + 1;
+        return selected ? (
+          <LcdBox key={n} x={0} y={y} w={LCD_COLS} h={LINE_H - 1}>
+            <LcdText x={MARGIN_X} y={0} inverse>
+              {`${n + 1}.${item.label}`}
+            </LcdText>
+          </LcdBox>
+        ) : (
+          <LcdText key={n} x={MARGIN_X} y={y}>
+            {`${n + 1}.${item.label}`}
+          </LcdText>
+        );
+      })}
+      <SoftKeys left="선택" right={back ? '뒤로' : undefined} />
+    </>
+  );
+}

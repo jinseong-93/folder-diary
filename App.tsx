@@ -1,31 +1,41 @@
-// 앱 진입점: 글꼴을 불러온 뒤 폰을 띄운다.
+// 앱 진입점: 글꼴을 불러온 뒤 폰을 띄우고, 키 입력을 버튼음·진동과 함께 액정 화면에 넘긴다.
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { FONT_FAMILY, LcdInverseLine, LcdText, lineTop, MARGIN_X, RightText, TEXT_WIDTH } from './src/lcd/Lcd';
+import { DevContext } from './src/dev';
+import { keyFeedback } from './src/feedback';
+import { FONT_FAMILY } from './src/lcd/Lcd';
+import Navigator, { type KeyEvent } from './src/nav/Navigator';
 import Phone, { BG_COLOR } from './src/phone/Phone';
-import { wrapText } from './src/text/measure';
+import RiskTestScreen from './src/prototype/RiskTestScreen';
+import { ROOT_SCREEN, SCREENS } from './src/screens';
 
-const SAMPLE = '오늘은 비가 왔다 ^_^ 우산을 안 가져가서 편의점에서 하나 샀다. 내일은 맑기를 ★';
 
 export default function App() {
   const [fontsLoaded] = useFonts({ [FONT_FAMILY]: require('galmuri/dist/Galmuri7.ttf') });
+  const dispatchRef = useRef<((e: KeyEvent) => void) | null>(null);
+  const bindDispatch = useCallback((d: (e: KeyEvent) => void) => {
+    dispatchRef.current = d;
+  }, []);
+
+  const [riskTest, setRiskTest] = useState(false);
+
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG_COLOR }} />;
+  if (riskTest) return <RiskTestScreen onClose={() => setRiskTest(false)} />;
   return (
-    <>
-      <Phone>
-        <LcdInverseLine line={0} text="문자 쓰기" right="34/80" />
-        {wrapText(SAMPLE, TEXT_WIDTH).slice(0, 5).map((l, i) => (
-          <LcdText key={i} x={MARGIN_X} y={lineTop(i + 1)}>
-            {l}
-          </LcdText>
-        ))}
-        <LcdText x={MARGIN_X} y={lineTop(6)}>
-          옵션
-        </LcdText>
-        <RightText y={lineTop(6)} text="지우기" />
+    <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
+      <Phone
+        onKeyDown={(key) => {
+          keyFeedback();
+          dispatchRef.current?.({ key, type: 'down' });
+        }}
+        onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
+        onKeyLong={(key) => dispatchRef.current?.({ key, type: 'long' })}
+      >
+        <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch} />
       </Phone>
       <StatusBar style="dark" />
-    </>
+    </DevContext.Provider>
   );
 }
