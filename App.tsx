@@ -1,11 +1,11 @@
-// 앱 진입점: 지금은 준비 단계 시험 화면만 띄운다.
+// 앱 진입점: 폰을 띄운다.
 import { StatusBar } from 'expo-status-bar';
-import RiskTestScreen from './src/prototype/RiskTestScreen';
+import Phone from './src/phone/Phone';
 
 export default function App() {
   return (
     <>
-      <RiskTestScreen />
+      <Phone />
       <StatusBar style="dark" />
     </>
   );

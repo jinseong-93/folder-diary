@@ -1,0 +1,55 @@
+// 웹 빌드(dist/)를 띄워 아이폰 크기(390×844, 3배 밀도)로 스크린샷을 찍는다.
+// 사용: DPR=2 node scripts/shot.js <출력.png> [키 순서...]  (DPR 기본 3)  예) node scripts/shot.js out.png 4 1 2 call
+//   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름.
+// 결과로 폰 위치(JSON)를 출력한다.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const DIST = path.join(__dirname, '..', 'dist');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.ttf': 'font/ttf', '.wav': 'audio/wav', '.json': 'application/json', '.ico': 'image/x-icon' };
+
+function serve() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      let p = path.join(DIST, decodeURIComponent(req.url.split('?')[0]));
+      if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(DIST, 'index.html');
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
+      fs.createReadStream(p).pipe(res);
+    });
+    server.listen(0, () => resolve(server));
+  });
+}
+
+(async () => {
+  const [out, ...steps] = process.argv.slice(2);
+  const server = await serve();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR || 3), hasTouch: true });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.waitForSelector('[data-testid="phone"]');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  for (const step of steps) {
+    if (step.startsWith('wait:')) { await page.waitForTimeout(Number(step.slice(5))); continue; }
+    const long = step.startsWith('long:');
+    const id = long ? step.slice(5) : step;
+    const box = await page.locator(`[data-testid="key-${id}"]`).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(long ? 800 : 40);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: out });
+  const phone = await page.locator('[data-testid="phone"]').boundingBox();
+  console.log(JSON.stringify({ phone, dpr: Number(process.env.DPR || 3), errors }));
+  await browser.close();
+  server.close();
+  if (errors.length) process.exit(1);
+})();
