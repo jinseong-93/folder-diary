@@ -31,8 +31,28 @@ def save(name, samples):
         w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in samples))
 
 
-# 키 버튼음: 짧고 높게
+# 기능 키(소프트키·방향키·통화·종료) 버튼음: 짧고 높게
 save("key-beep.wav", tone(1400, 45))
+
+
+def dtmf(lo, hi, ms, vol=0.22):
+    # 숫자 키 버튼음: 당시 폰 키패드처럼 두 음을 겹친 DTMF 신호음(표준 신호, 직접 합성)
+    n = int(RATE * ms / 1000)
+    out = []
+    for i in range(n):
+        env = min(1, i / 150) * min(1, (n - i) / 600)
+        out.append(vol * env * (math.sin(2 * math.pi * lo * i / RATE) + math.sin(2 * math.pi * hi * i / RATE)))
+    return out
+
+
+DTMF = {
+    "1": (697, 1209), "2": (697, 1336), "3": (697, 1477),
+    "4": (770, 1209), "5": (770, 1336), "6": (770, 1477),
+    "7": (852, 1209), "8": (852, 1336), "9": (852, 1477),
+    "star": (941, 1209), "0": (941, 1336), "hash": (941, 1477),
+}
+for name, (lo, hi) in DTMF.items():
+    save(f"dtmf-{name}.wav", dtmf(lo, hi, 70))
 # 80바이트 경고: 낮은 음 두 번
 save("warn-beep.wav", tone(520, 70) + silence(50) + tone(520, 70))
 # 전송 완료: 올라가는 두 음

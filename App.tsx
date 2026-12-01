@@ -27,7 +27,7 @@ export default function App() {
     <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
       <Phone
         onKeyDown={(key) => {
-          keyFeedback();
+          keyFeedback(key);
           dispatchRef.current?.({ key, type: 'down' });
         }}
         onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}

@@ -24,9 +24,26 @@ function play(player: ReturnType<typeof createAudioPlayer>) {
   }
 }
 
-export function keyFeedback() {
+// 숫자 키마다 다른 두 음(DTMF). 당시 폰 키패드 소리.
+const dtmf: Record<string, ReturnType<typeof createAudioPlayer>> = {
+  '1': createAudioPlayer(require('../assets/sounds/dtmf-1.wav')),
+  '2': createAudioPlayer(require('../assets/sounds/dtmf-2.wav')),
+  '3': createAudioPlayer(require('../assets/sounds/dtmf-3.wav')),
+  '4': createAudioPlayer(require('../assets/sounds/dtmf-4.wav')),
+  '5': createAudioPlayer(require('../assets/sounds/dtmf-5.wav')),
+  '6': createAudioPlayer(require('../assets/sounds/dtmf-6.wav')),
+  '7': createAudioPlayer(require('../assets/sounds/dtmf-7.wav')),
+  '8': createAudioPlayer(require('../assets/sounds/dtmf-8.wav')),
+  '9': createAudioPlayer(require('../assets/sounds/dtmf-9.wav')),
+  '0': createAudioPlayer(require('../assets/sounds/dtmf-0.wav')),
+  '*': createAudioPlayer(require('../assets/sounds/dtmf-star.wav')),
+  '#': createAudioPlayer(require('../assets/sounds/dtmf-hash.wav')),
+};
+
+/** 키를 누른 순간: 가벼운 진동 + 숫자 키는 DTMF, 그 밖의 키는 짧은 삑 */
+export function keyFeedback(key?: string) {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  play(keyBeep);
+  play((key && dtmf[key]) || keyBeep);
 }
 
 /** 80바이트에 닿아 입력이 막혔을 때 */

@@ -166,3 +166,15 @@ describe('input_bot_sentence', () => {
     expect(failed.slice(0, 10)).toEqual([]);
   });
 });
+
+describe('input_cheonjiin_compose: 순환 중 표시', () => {
+  const { isCycling } = jest.requireActual('../cheonjiin') as typeof import('../cheonjiin');
+  test('자음을 누른 직후 1초 동안만 순환 중', () => {
+    let s = emptyInput();
+    s = press(s, '4', 0).state;
+    expect(isCycling(s, 500)).toBe(true);
+    expect(isCycling(s, AUTO_ADVANCE_MS)).toBe(false);
+    expect(isCycling(press(s, 'right', 600).state, 600)).toBe(false);
+    expect(isCycling(press(s, '1', 600).state, 700)).toBe(false); // 모음은 순환하지 않는다
+  });
+});

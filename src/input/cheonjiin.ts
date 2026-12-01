@@ -166,6 +166,13 @@ export const inputText = (s: InputState) => compose(s.tokens);
 export const finalText = (s: InputState) =>
   compose(s.tokens.filter((t) => !(t.t === 'v' && INTERMEDIATE.has(VOWELS[t.strokes]))));
 
+/** 같은 키를 다시 누르면 마지막 글자가 바뀌는 중인지 (자음 순환·영문 순환). 화면에서 밑줄로 보여 준다. */
+export function isCycling(state: InputState, now: number): boolean {
+  const last = state.tokens[state.tokens.length - 1];
+  if (state.sealed || !last || now - state.lastAt >= AUTO_ADVANCE_MS) return false;
+  return last.t === 'c' || (last.t === 'x' && last.key !== undefined);
+}
+
 const MODES: Mode[] = ['ko', 'en', 'num'];
 
 export function press(state: InputState, key: InputKey, now: number): PressResult {
