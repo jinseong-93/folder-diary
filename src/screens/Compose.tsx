@@ -1,6 +1,6 @@
 // 문자 쓰기: 천지인으로 입력하고, 바이트를 세고, 통화 키나 왼쪽 소프트키로 보낸다.
 import { useEffect, useRef, useState } from 'react';
-import { warnFeedback } from '../feedback';
+import { heavyFeedback, warnFeedback } from '../feedback';
 import { AUTO_ADVANCE_MS, emptyInput, finalText, inputText, isCycling, press, type InputKey, type InputState } from '../input/cheonjiin';
 import { LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import { useKeys, useNav } from '../nav/Navigator';
@@ -64,7 +64,10 @@ export default function Compose() {
 
   useKeys(({ key, type }) => {
     if (type === 'long') {
-      if (key === 'softRight') apply('clear');
+      if (key === 'softRight' && inputRef.current.tokens.length > 0) {
+        heavyFeedback();
+        apply('clear');
+      }
       return true;
     }
     if (type !== 'down') return false;

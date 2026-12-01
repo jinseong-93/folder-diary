@@ -47,7 +47,8 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 - 위쪽 약 15칸에는 아무것도 그리지 않는다. — 이유: 아이폰 다이내믹 아일랜드와 겹친다.
 - 작은 그림(아이콘, 편지봉투)은 **Python으로 1x 격자에 직접 픽셀을 찍어** 만든다. 그림자 → 덩어리 → 음영 → 외곽선 순서로 찍는다. — 이유: 손으로 대충 그리거나 큰 그림을 줄이면 외곽선이 뭉개진다.
 - 이미지 생성 AI 결과는 **바로 넣지 않고** 1x 격자에 맞춰 다시 만든다. — 이유: 픽셀 크기가 들쭉날쭉하고 워터마크가 남는다.
-- 글꼴은 갈무리만 쓴다. 액정은 Galmuri7 2배(14px), 시계는 4배. — 이유: 폰 본체의 굵은 픽셀과 결이 맞고, SIL OFL이라 앱에 넣을 수 있다.
+- 글꼴은 갈무리만 쓴다. 액정은 Galmuri7, **글꼴 1픽셀 = 폰 1칸**(한 줄 10칸, 한글 9자). 글자는 `src/lcd/Lcd.tsx`의 부품으로만 그린다. — 이유: 폰 본체 픽셀과 크기가 같아야 결이 맞고, SIL OFL이라 앱에 넣을 수 있다.
+- 폰 이미지는 `assets/phone/`의 미리 키운 파일만 쓴다. 1x 원본을 고치면 `python3 scripts/make-phone-assets.py`로 다시 만든다. — 이유: 기기가 확대하면 보간으로 흐려진다.
 
 ### 연출
 - 연출은 **당시 폰에 있던 것**(반전 표시, 깜빡임, 도트 애니메이션, 버튼음, 진동, 수신 램프) 안에서만 만든다. 파티클, 화면 흔들림, 카메라 줌은 쓰지 않는다. — 이유: 요즘 효과는 재현을 깬다.
@@ -55,7 +56,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 - 소리는 직접 만든 것만 쓴다. AI로 만든다면 상업적 사용이 허용되는 유료 플랜으로 만든다. — 이유: 무료로 만든 소리는 나중에 유료로 바꿔도 상업적 사용이 풀리지 않는 서비스가 있다.
 
 ### 입력과 데이터
-- 80바이트는 **옛 문자 기준(KS X 1001, EUC-KR 계열)**으로 센다. 영문·숫자·기본 기호는 1바이트, 한글·특수문자(★, ♪ 등)는 2바이트다. 이 기준으로 표현할 수 없는 글자(요즘 이모지 등)는 입력되지 않는다. — 이유: "한글 40자 = 80바이트"가 성립하는 기준이고, UTF-8로 세면 한글 26자에서 막힌다.
+- 80바이트는 **옛 문자 기준(CP949, EUC-KR 계열)**으로 센다. 영문·숫자·기본 기호는 1바이트, 한글 완성형 11,172자와 특수문자(★, ♪ 등)는 2바이트다. CP949로 표현할 수 없거나 갈무리7에 없는 글자(요즘 이모지, 한자 등)는 입력되지 않는다. 글자 표는 `scripts/gen-charset.py`로 만든다. — 이유: "한글 40자 = 80바이트"가 성립하는 기준이고, UTF-8로 세면 한글 26자에서 막힌다.
 - 일기와 문자는 기기에만 저장한다. 서버나 외부 전송 코드를 넣지 않는다. — 이유: 기획의 전제이고, 개인정보와 심사가 단순해진다.
 - 실제 제조사·통신사 로고, 특정 기종을 본뜬 외형, 당시 벨소리를 쓰지 않는다. — 이유: 상표·저작권 문제.
 
@@ -66,7 +67,11 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 
 ## 검사 목록 (이름이 목차다)
 
-바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다. 아직 코드가 없어 모두 **미구현**이다.
+바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다.
+
+- `npm test` — input_*, data_save_load (jest). P0만은 `npm run test:p0`
+- `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
+- `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
 
 | 단계 | 이름 | 확인 내용 |
 | --- | --- | --- |
@@ -74,7 +79,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | P0 | `input_byte_limit_80` | 80바이트에서 입력이 막히고 카운터가 정확하다 |
 | P0 | `input_bot_sentence` | 입력 봇이 사용자가 누를 수 있는 키만 눌러 정해 둔 문장을 입력한다. 결과 문장과 누른 횟수를 기록한다 |
 | P0 | `data_save_load` | 일기·문자가 저장되고 다시 열어도 그대로다 |
-| P0 | `message_locked_until_arrival` | 도착일 전에는 내용을 열 수 없다 |
+| P0 | `message_locked_until_arrival` | 도착일 전에는 내용을 열 수 없다 (**미구현**, 1-9에서) |
 | P1 | `render_integer_scale` | 폰 이미지가 정수배로만 확대되고 보간이 없다 |
 | P1 | `render_lcd_no_overflow` | 액정 글자가 76×76칸을 넘지 않는다 (글자 크기 2단계 모두) |
 | P1 | `render_palette_only` | 화면에 디자인 스펙 밖의 색이 없다 |
@@ -86,7 +91,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 ## 기술 스택
 
 - **React Native + Expo SDK 58** (React Native 0.88, React 19.3), TypeScript, npm.
-- 사용 중인 Expo 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림). 웹 실행용 `react-native-web`.
+- 사용 중인 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림), `expo-font` + `galmuri`(글꼴), `@react-native-async-storage/async-storage`(0단계 최소 저장). 웹 실행용 `react-native-web`. 테스트 `jest-expo`.
 - **Expo Router는 쓰지 않는다.** — 이유: 모든 화면이 액정 안에서 바뀌고 키패드는 항상 보이므로, 화면 전환은 액정 안의 자체 화면 쌓기로 만든다.
 - **키패드 키는 `Pressable`이 아니라 `onPointerDown`으로 만든다.** — 이유: 웹에서 `Pressable`은 아주 빠른 탭의 `onPressIn`을 건너뛰었다(2026-11-30 확인). 키는 손가락이 닿는 즉시 반응해야 한다.
 - **Expo는 SDK마다 API가 바뀐다. 기억으로 코드를 쓰지 말고** `package.json`의 `expo` 주 버전에 맞는 문서(`https://docs.expo.dev/versions/v58.0.0/`)를 확인한다.
@@ -102,7 +107,9 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | 웹 실행 | `npx expo start --web` |
 | 웹 빌드 (스크린샷 검사용, `dist/`) | `npm run build:web` |
 | 타입 검사 + 린트 | `npm run check` |
-| 테스트 (P0, P1) | 아직 없음. 입력기 작업 때 도입한다 |
+| 테스트 (jest) | `npm test` (P0만: `npm run test:p0`) |
+| 화면 검사 | `npm run build:web && npm run check:render` |
+| 키 반응 시간 | `npm run build:web && npm run perf:keys` |
 
 - 클라우드 환경에서는 `api.expo.dev` 접속이 막혀 있어 Expo 커맨드 앞에 `EXPO_OFFLINE=1`을 붙인다.
 - 화면 확인은 `npm run build:web` 후 `dist/`를 띄워 Playwright로 스크린샷을 찍는다. 화면 폭은 아이폰 기준 390×844.
@@ -115,8 +122,17 @@ INBOX.md           사람이 적는 지시·감상
 STATUS.md          진행 상황, 인수인계
 docs/              기획서, 디자인 스펙, 참고자료 적용점
 App.tsx, index.ts  앱 진입점
-src/               앱 코드. src/prototype/은 준비 단계 시험용(나중에 지움)
-assets/            앱 아이콘, 소리(assets/sounds/)
+src/phone/         폰 표시, 키 좌표(layout.ts)
+src/lcd/           액정 글자·상자·스프라이트·번호 메뉴 부품
+src/nav/           액정 안 화면 쌓기, 키 전달(useKeys)
+src/input/         천지인 입력기, 입력 봇
+src/text/          바이트·폭 계산, 글자 표(자동 생성)
+src/screens/       화면들. index.tsx에 등록
+src/data/          저장
+src/prototype/     준비 단계 기기 시험(R3)용. 0단계 판정 뒤 지움
+scripts/           이미지·소리·글자 표 생성, 화면 검사, 반응 시간 측정
+docs/qa/           입력 봇·반응 시간 기록, 연출 검토 결과
+assets/            폰 이미지(phone/, 생성물), 소리(sounds/, 생성물), 앱 아이콘
 design/pixel/      확정 픽셀 폰 (1x 원본 + 8x 확대본). 1x는 덮어쓰지 않음
 design/illustration/  비교용, 사용 안 함
 design/source/     이미지 생성 원본 (워터마크 있음, 앱에 쓰지 않음)

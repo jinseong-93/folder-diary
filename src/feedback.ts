@@ -57,3 +57,9 @@ export function sendDoneFeedback() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   play(sendDone);
 }
+
+/** 전체 지우기처럼 한 번에 크게 바뀔 때: 한 단계 무거운 진동 */
+export function heavyFeedback() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  play(keyBeep);
+}

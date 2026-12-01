@@ -16,6 +16,11 @@ const PHONE_IMAGES: Record<number, number> = {
 
 export const BG_COLOR = '#e3cbb3';
 const LONG_PRESS_MS = 600;
+/** 아주 빠른 탭도 눌림이 보이도록 최소 이만큼은 어둡게 둔다 */
+const MIN_PRESSED_MS = 80;
+
+// 키 이벤트 처리 중에만 부르는 시계 (렌더 중에는 부르지 않는다)
+const nowMs = () => Date.now();
 
 /** 1x 폰 픽셀 하나가 몇 pt인지. 액정 안 화면은 이 값으로 좌표를 잡는다. */
 const CellContext = createContext(2);
@@ -45,6 +50,7 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const cell = k / pr;
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const longTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const downAt = useRef(0);
 
   // 가운데 두되, 위치도 물리 픽셀 경계에 맞춘다. 반 픽셀에 놓이면 전체가 흐려진다.
   const phoneW = PHONE_W * cell;
@@ -57,7 +63,10 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const release = (key: KeyId) => {
     if (longTimer.current) clearTimeout(longTimer.current);
     longTimer.current = null;
-    setPressed((p) => (p === key ? null : p));
+    const left = MIN_PRESSED_MS - (nowMs() - downAt.current);
+    const unpress = () => setPressed((p) => (p === key ? null : p));
+    if (left > 0) setTimeout(unpress, left);
+    else unpress();
     onKeyUp?.(key);
   };
 
@@ -78,6 +87,7 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
             testID={`key-${a.id}`}
             style={[styles.abs, box(a.touch)]}
             onPointerDown={() => {
+              downAt.current = nowMs();
               setPressed(a.id);
               onKeyDown?.(a.id);
               if (longTimer.current) clearTimeout(longTimer.current);
