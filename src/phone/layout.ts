@@ -61,3 +61,21 @@ const functionKeys: KeyArea[] = [
 ];
 
 export const KEY_AREAS: KeyArea[] = [...functionKeys, ...numberKeys];
+
+/** 숫자 키의 숫자 그림 자리 (글자를 그 오른쪽에 붙인다). 1x 원본에서 잰 값. */
+export const DIGIT_BOX: Partial<Record<KeyId, Rect>> = {
+  '1': { x: 45, y: 227, w: 6, h: 8 },
+  '2': { x: 73, y: 227, w: 8, h: 8 },
+  '3': { x: 103, y: 227, w: 8, h: 8 },
+  '4': { x: 43, y: 244, w: 8, h: 8 },
+  '5': { x: 73, y: 244, w: 8, h: 8 },
+  '6': { x: 103, y: 244, w: 8, h: 8 },
+  '7': { x: 43, y: 261, w: 8, h: 8 },
+  '8': { x: 73, y: 261, w: 8, h: 8 },
+  '9': { x: 103, y: 261, w: 8, h: 8 },
+  '*': { x: 43, y: 277, w: 9, h: 9 },
+  '0': { x: 73, y: 277, w: 8, h: 9 },
+  '#': { x: 101, y: 277, w: 10, h: 9 },
+};
+/** 숫자 오른쪽에서 키 안쪽 끝까지 글자를 쓸 수 있는 칸 수 */
+export const LABEL_ROOM = 8;

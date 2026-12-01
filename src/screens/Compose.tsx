@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { heavyFeedback, warnFeedback } from '../feedback';
 import { AUTO_ADVANCE_MS, emptyInput, finalText, inputText, isCycling, press, type InputKey, type InputState } from '../input/cheonjiin';
+import { setKeyLabelMode } from '../phone/keyLabels';
 import { LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import { useKeys, useNav } from '../nav/Navigator';
 import { MAX_BYTES, textBytes, textWidth, wrapText } from '../text/measure';
@@ -24,6 +25,10 @@ export default function Compose() {
     const id = setInterval(() => setCursorOn((v) => !v), 500);
     return () => clearInterval(id);
   }, [input]);
+
+  // 숫자 키 옆 글자를 지금 입력 모드에 맞춘다. 화면을 나가면 한글로 돌려 놓는다.
+  useEffect(() => setKeyLabelMode(input.mode), [input.mode]);
+  useEffect(() => () => setKeyLabelMode('ko'), []);
 
   // 자동 넘김 시각에 다시 그려 밑줄을 지운다.
   useEffect(() => {

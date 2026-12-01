@@ -1,7 +1,9 @@
 // 열린 폰을 정수배로 화면에 띄우고, 키 누름을 알려 주고, 액정 영역에 자식 화면을 올린다.
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { Image, PixelRatio, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { KEY_AREAS, LCD, PHONE_H, PHONE_W, type KeyId, type Rect } from './layout';
+import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
+import { LABEL_INK } from './keyLabels.generated';
+import { DIGIT_BOX, KEY_AREAS, LABEL_ROOM, LCD, PHONE_H, PHONE_W, type KeyId, type Rect } from './layout';
 
 const PHONE_IMAGES: Record<number, number> = {
   2: require('../../assets/phone/phone-open-x2.png'),
@@ -49,6 +51,10 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const k = phoneScale(width, height, pr);
   const cell = k / pr;
   const [pressed, setPressed] = useState<KeyId | null>(null);
+  const labelMode = useKeyLabelMode();
+  const labels = Object.entries(KEY_LABELS[labelMode]) as [KeyId, string[]][];
+  // 같은 모드의 글자는 모두 같은 크기로: 가장 빡빡한 키에 맞춘다
+  const labelLp = Math.min(k, ...labels.map(([id, lines]) => labelFit(id, lines, k)));
   const longTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const downAt = useRef(0);
 
@@ -77,6 +83,9 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
         <View style={[styles.abs, box(LCD), styles.lcd]} testID="lcd">
           <CellContext.Provider value={cell}>{children}</CellContext.Provider>
         </View>
+        {labels.map(([id, lines]) => (
+          <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
+        ))}
         {pressed &&
           KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
             <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
@@ -110,6 +119,58 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
 }
 
 /**
+ * 숫자 오른쪽에 찍는 글자. 글꼴 1픽셀을 기기 물리 픽셀 정수배(lp)로 맞춰 흐려지지 않게 하고,
+ * 숫자 옆 빈칸에 들어가는 가장 큰 크기로 쓴다(폰 픽셀보다 커지지는 않게).
+ */
+/** 이 글자 묶음이 숫자 옆 빈칸에 들어가는 가장 큰 글꼴 픽셀 크기(물리 픽셀) */
+function labelFit(id: KeyId, lines: string[], k: number) {
+  const d = DIGIT_BOX[id];
+  if (!d || lines[0] === 'DOT') return k;
+  const inks = lines.map((l) => LABEL_INK[l]);
+  const maxW = Math.max(...inks.map((i) => i[1]));
+  const totalH = inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1);
+  return Math.max(1, Math.min(k, Math.floor(((LABEL_ROOM - 1) * k) / maxW), Math.floor(((d.h + 2) * k) / totalH)));
+}
+
+function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number }) {
+  const d = DIGIT_BOX[id];
+  if (!d) return null;
+  const roomX = (d.x + d.w + 1) * k; // 숫자와 1칸 띄운다
+  const roomW = (LABEL_ROOM - 1) * k;
+  const centerY = (d.y + d.h / 2) * k;
+
+  if (lines[0] === 'DOT') {
+    const size = 2 * k; // 숫자 획 굵기(2칸)와 같은 점
+    return <View pointerEvents="none" style={[styles.dot, { left: (roomX + Math.round((roomW - size) / 2)) / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
+  }
+
+  const inks = lines.map((l) => LABEL_INK[l]);
+  const totalH = inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1); // 줄 사이 1픽셀
+  const startY = Math.round(centerY - (totalH * lp) / 2);
+  // 줄마다 잉크가 시작하는 높이: 앞 줄들의 높이 + 줄 사이 1픽셀
+  const inkTops = inks.map((_, i) => startY + inks.slice(0, i).reduce((h, ink) => h + (ink[3] + 1) * lp, 0));
+  return (
+    <>
+      {lines.map((line, i) => {
+        const [inkLeft, inkW, inkTop] = inks[i];
+        const x = roomX + Math.round((roomW - inkW * lp) / 2);
+        const top = inkTops[i] - inkTop * lp;
+        return (
+          <Text
+            key={line}
+            pointerEvents="none"
+            numberOfLines={1}
+            style={[styles.label, { left: (x - inkLeft * lp) / pr, top: top / pr, fontSize: (8 * lp) / pr, lineHeight: (9 * lp) / pr }]}
+          >
+            {line}
+          </Text>
+        );
+      })}
+    </>
+  );
+}
+
+/**
  * 키는 손가락이 닿는 즉시 반응해야 한다.
  * 아이폰: 터치 이벤트(onTouchStart). 포인터 이벤트(onPointerDown)는 아이폰에서 오지 않았다(2026-12-01 확인).
  * 웹: 포인터 이벤트. 마우스로도 눌러야 하고, Pressable은 아주 빠른 탭을 놓친다.
@@ -125,4 +186,6 @@ const styles = StyleSheet.create({
   lcd: { overflow: 'hidden' },
   // 키 눌림: 폰 윤곽선 색(#413d4a)을 옅게 덮어 어둡게 보이게 한다.
   pressed: { backgroundColor: 'rgba(65, 61, 74, 0.28)' },
+  label: { position: 'absolute', fontFamily: 'Galmuri7', color: '#413d4a', includeFontPadding: false },
+  dot: { position: 'absolute', backgroundColor: '#413d4a' },
 });
