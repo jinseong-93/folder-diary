@@ -3,6 +3,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
 const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
+const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
 
 let audioReady = false;
 function ensureAudioMode() {
@@ -12,13 +13,23 @@ function ensureAudioMode() {
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
 }
 
-export function keyFeedback() {
+function play(player: ReturnType<typeof createAudioPlayer>) {
   ensureAudioMode();
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   try {
-    keyBeep.seekTo(0);
-    keyBeep.play();
+    player.seekTo(0);
+    player.play();
   } catch {
     // 소리를 못 내도 입력은 계속된다
   }
+}
+
+export function keyFeedback() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  play(keyBeep);
+}
+
+/** 80바이트에 닿아 입력이 막혔을 때 */
+export function warnFeedback() {
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+  play(warnBeep);
 }
