@@ -4,7 +4,7 @@ import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
-import { DIGIT_BOX, KEY_AREAS, LABEL_ROOM, LCD, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
+import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
 const PHONE_IMAGES: Record<number, number> = {
   2: require('../../assets/phone/phone-open-x2.png'),
@@ -130,26 +130,27 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
  * 숫자 오른쪽에 찍는 글자. 글꼴 1픽셀을 기기 물리 픽셀 정수배(lp)로 맞춰 흐려지지 않게 하고,
  * 숫자 옆 빈칸에 들어가는 가장 큰 크기로 쓴다(폰 픽셀보다 커지지는 않게).
  */
-/** 이 글자 묶음이 숫자 옆 빈칸에 들어가는 가장 큰 글꼴 픽셀 크기(물리 픽셀) */
+/** 이 글자 묶음이 숫자 옆 글자 자리에 들어가는 가장 큰 글꼴 픽셀 크기(물리 픽셀). 폰 그림 1칸보다 커지지는 않는다. */
 function labelFit(id: KeyId, lines: string[], k: number) {
-  const d = DIGIT_BOX[id];
-  if (!d || lines[0] === 'DOT') return k;
+  const room = LABEL_BOX[id];
+  if (!room || lines[0] === 'DOT') return k;
   const inks = lines.map((l) => LABEL_INK[l]);
   const maxW = Math.max(...inks.map((i) => i[1]));
   const totalH = inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1);
-  return Math.max(1, Math.min(k, Math.floor(((LABEL_ROOM - 1) * k) / maxW), Math.floor(((d.h + 2) * k) / totalH)));
+  return Math.max(1, Math.min(k, Math.floor((room.w * k) / maxW), Math.floor((room.h * k) / totalH)));
 }
 
+/** 숫자 오른쪽 글자 자리에, 숫자와 세로 가운데를 맞춰 글자를 쓴다 */
 function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number }) {
   const d = DIGIT_BOX[id];
-  if (!d) return null;
-  const roomX = (d.x + d.w + 1) * k; // 숫자와 1칸 띄운다
-  const roomW = (LABEL_ROOM - 1) * k;
+  const room = LABEL_BOX[id];
+  if (!d || !room) return null;
+  const roomX = room.x * k;
   const centerY = (d.y + d.h / 2) * k;
 
   if (lines[0] === 'DOT') {
     const size = 2 * k; // 숫자 획 굵기(2칸)와 같은 점
-    return <View pointerEvents="none" style={[styles.dot, { left: (roomX + Math.round((roomW - size) / 2)) / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
+    return <View pointerEvents="none" style={[styles.dot, { left: roomX / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
   }
 
   const inks = lines.map((l) => LABEL_INK[l]);
@@ -160,15 +161,14 @@ function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: num
   return (
     <>
       {lines.map((line, i) => {
-        const [inkLeft, inkW, inkTop] = inks[i];
-        const x = roomX + Math.round((roomW - inkW * lp) / 2);
+        const [inkLeft, , inkTop] = inks[i];
         const top = inkTops[i] - inkTop * lp;
         return (
           <Text
             key={line}
             pointerEvents="none"
             numberOfLines={1}
-            style={[styles.label, { left: (x - inkLeft * lp) / pr, top: top / pr, fontSize: (8 * lp) / pr, lineHeight: (9 * lp) / pr }]}
+            style={[styles.label, { left: (roomX - inkLeft * lp) / pr, top: top / pr, fontSize: (8 * lp) / pr, lineHeight: (9 * lp) / pr }]}
           >
             {line}
           </Text>

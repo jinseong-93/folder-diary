@@ -1,11 +1,12 @@
 // 번호 메뉴: 숫자 키로 바로 고르고, 방향키로 움직이고, OK·왼쪽 소프트키로 연다. 고른 줄은 반전된다.
 import { useState } from 'react';
 import { useKeys } from '../nav/Navigator';
-import { LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, SoftKeys } from './Lcd';
+import { BODY_LINES, LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, SoftKeys } from './Lcd';
 
 export type MenuItem = { label: string; onSelect: () => void };
 
-const VISIBLE = 4; // 제목줄 아래, 소프트키 줄 위에 보이는 항목 수 (줄 1~4, 줄 5는 비워 숨 쉴 틈)
+// 제목줄 아래, 소프트키 줄 위에 보이는 항목 수 (본문 마지막 줄은 비워 숨 쉴 틈)
+const VISIBLE = BODY_LINES - 1;
 
 type Props = {
   title: string;

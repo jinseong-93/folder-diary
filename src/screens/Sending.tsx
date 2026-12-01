@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { saveMessage } from '../data/messages';
 import { sendDoneFeedback } from '../feedback';
-import { LCD_COLS, LcdBox, LcdSprite, LcdText, lineTop } from '../lcd/Lcd';
+import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, lineTop, LINE_COUNT } from '../lcd/Lcd';
 import { ENVELOPE } from '../lcd/sprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
 import { textWidth } from '../text/measure';
@@ -14,8 +14,12 @@ const FLY_UNTIL = 1680;
 const HOLD_AFTER_DONE = 1200;
 
 const START_X = Math.round((LCD_COLS - ENVELOPE.closed.w) / 2);
-const START_Y = 22;
-const BAR = { x: 8, y: 60, w: 60, h: 5 };
+// 봉투는 액정 가운데쯤, 진행 막대는 아래쪽에. 액정 크기에 맞춰 정한다.
+const START_Y = Math.round(LCD_ROWS / 2 - ENVELOPE.closed.h / 2) - 4;
+const BAR = { x: 8, y: LCD_ROWS - 16, w: LCD_COLS - 16, h: 5 };
+// 날아가는 동안 액정 오른쪽 밖까지 나가도록 한 틱에 움직일 칸 수
+const FLY_STEPS = Math.floor((FLY_UNTIL - CLOSE_UNTIL) / TICK_MS);
+const FLY_DX = Math.ceil((LCD_COLS - START_X + 2) / FLY_STEPS);
 
 const centered = (s: string) => Math.round((LCD_COLS - textWidth(s)) / 2);
 
@@ -51,7 +55,7 @@ export default function Sending() {
 
   if (done) {
     return (
-      <LcdText x={centered('전송되었습니다')} y={lineTop(3)}>
+      <LcdText x={centered('전송되었습니다')} y={lineTop(Math.floor((LINE_COUNT - 1) / 2))}>
         전송되었습니다
       </LcdText>
     );
@@ -61,9 +65,9 @@ export default function Sending() {
   if (t < OPEN_UNTIL) envelope = <LcdSprite sprite={ENVELOPE.open} x={START_X} y={START_Y} />;
   else if (t < CLOSE_UNTIL) envelope = <LcdSprite sprite={ENVELOPE.closed} x={START_X} y={START_Y} />;
   else if (t < FLY_UNTIL) {
-    // 오른쪽 위로 한 틱에 4칸·1칸씩. 점 단위로만 움직인다. 제목 글자와 겹치지 않게 완만하게.
+    // 오른쪽 위로 한 틱에 FLY_DX칸·1칸씩. 점 단위로만 움직인다. 제목 글자와 겹치지 않게 완만하게.
     const step = Math.floor((t - CLOSE_UNTIL) / TICK_MS);
-    const x = START_X + step * 4;
+    const x = START_X + step * FLY_DX;
     const y = START_Y - step;
     envelope = (
       <>

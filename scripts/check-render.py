@@ -8,14 +8,17 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BG = (0xE3, 0xCB, 0xB3)
-LCD = (39, 53, 76, 76)  # src/phone/layout.ts 와 같은 값
-VIEW = (20, 48, 114, 242)  # src/phone/layout.ts 의 VIEW (화면에 보여 줄 부분)
+# 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v2.py)
+LAYOUT = json.loads((ROOT / "scripts/layout.json").read_text(encoding="utf-8"))
+PW, PH = LAYOUT["phone"]["w"], LAYOUT["phone"]["h"]
+LCD = tuple(LAYOUT["lcd"][k] for k in "xywh")
+VIEW = (0, 0, PW, PH)  # 새 폰은 전체를 보여 준다
 TEXT = (0x34, 0x42, 0x0E)
 TEXT_INV = (0xE8, 0xEE, 0x8C)
 
 
 def load_source():
-    im = Image.open(ROOT / "design/pixel/phone-open@1x.png").convert("RGB")
+    im = Image.open(ROOT / "design/pixel/phone-open-v2@1x.png").convert("RGB")
     px = im.load()
     for y in range(im.height):
         for x in range(im.width):
@@ -25,10 +28,8 @@ def load_source():
     return im
 
 
-# 숫자 키 옆 글자 자리 (src/phone/layout.ts의 DIGIT_BOX 오른쪽 LABEL_ROOM칸). 글자를 그린 곳이라 원본과 비교하지 않는다.
-DIGITS = [(45, 227, 6, 8), (73, 227, 8, 8), (103, 227, 8, 8), (43, 244, 8, 8), (73, 244, 8, 8), (103, 244, 8, 8),
-          (43, 261, 8, 8), (73, 261, 8, 8), (103, 261, 8, 8), (73, 277, 8, 9)]
-LABEL_ZONES = [(x + w, y - 2, 8, h + 4) for x, y, w, h in DIGITS]
+# 숫자 키 옆 글자 자리: 앱이 글자를 그리는 곳이라 원본과 비교하지 않는다
+LABEL_ZONES = [tuple(b[k] for k in "xywh") for b in LAYOUT["labelBox"].values()]
 
 
 def in_lcd(sx, sy):
@@ -56,7 +57,7 @@ def main():
     dpr = info["dpr"]
     ph = info["phone"]
     left, top = round(ph["x"] * dpr), round(ph["y"] * dpr)
-    k = round(ph["width"] * dpr / 153)
+    k = round(ph["width"] * dpr / PW)
     vx, vy, vw, vh = VIEW
     in_view = lambda sx, sy: vx <= sx < vx + vw and vy <= sy < vy + vh
     src = load_source()
@@ -64,7 +65,7 @@ def main():
     failures = []
 
     # render_integer_scale
-    # (1) 칸마다 가운데 픽셀이 1x 원본과 같아야 한다. 배율이 정수가 아니면 153칸을 지나며 어긋남이 쌓여 걸린다.
+    # (1) 칸마다 가운데 픽셀이 1x 원본과 같아야 한다. 배율이 정수가 아니면 폰 폭만큼 칸을 지나며 어긋남이 쌓여 걸린다.
     #     브라우저가 반 픽셀 위상으로 그리는 경우가 있어 시작점은 ±1 안에서 가장 잘 맞는 곳을 쓴다.
     # (2) 원본에 없는 섞인 색이 거의 없어야 한다. 보간(부드럽게 확대)되면 경계마다 섞인 색이 생긴다.
     def block_match(L, T):
@@ -78,7 +79,7 @@ def main():
         return ok / tot
 
     ratio, left, top = max((block_match(left + dx, top + dy), left + dx, top + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
-    palette = set(sp[x, y] for x in range(153) for y in range(331))
+    palette = set(sp[x, y] for x in range(PW) for y in range(PH))
     blended = total = 0
     for Y in range(top + vy * k, top + (vy + vh) * k):
         for X in range(left + vx * k, left + (vx + vw) * k):
@@ -87,7 +88,7 @@ def main():
             total += 1
             blended += tp[X, Y] not in palette
     print(f"render_integer_scale: 배율 {k}, 칸 일치 {ratio:.4%}, 섞인 색 {blended / total:.4%}")
-    if abs(ph["width"] * dpr - 153 * k) > 0.01 or ratio < 0.995 or blended / total > 0.001:
+    if abs(ph["width"] * dpr - PW * k) > 0.01 or ratio < 0.995 or blended / total > 0.001:
         failures.append("render_integer_scale")
 
     def center(sx, sy):

@@ -16,13 +16,12 @@ import {
   type InputState,
   type Mode,
 } from '../input/cheonjiin';
-import { LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
+import { BODY_LINES, LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import NumberMenu from '../lcd/NumberMenu';
 import { useKeys, useNav } from '../nav/Navigator';
 import { setKeyLabelMode } from '../phone/keyLabels';
 import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes } from '../text/measure';
 
-const BODY_LINES = 5;
 const MODE_LABEL = { ko: '한', en: 'A', num: '1' } as const;
 const MODE_NAME = { ko: '한글', en: '영문', num: '숫자' } as const;
 const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#', 'left', 'right']);

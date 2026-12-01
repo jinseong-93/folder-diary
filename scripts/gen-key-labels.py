@@ -11,7 +11,7 @@ f = TTFont(ROOT / "node_modules/galmuri/dist/Galmuri7.ttf")
 cmap, glyf, hmtx = f.getBestCmap(), f["glyf"], f["hmtx"]
 BASELINE = 8  # 줄 높이 9픽셀일 때 기준선은 줄 위에서 8픽셀 아래
 
-STRINGS = list("ㅣㅡㄱㅋㄴㄹㄷㅌㅂㅍㅅㅎㅈㅊㅇㅁ") + [".,?", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "@:/"]
+STRINGS = list("ㅣㅡㄱㅋㄴㄹㄷㅌㅂㅍㅅㅎㅈㅊㅇㅁ") + ["ㄱㅋ", "ㄴㄹ", "ㄷㅌ", "ㅂㅍ", "ㅅㅎ", "ㅈㅊ", "ㅇㅁ"] + [".,?", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "@:/"]
 out = {}
 for s in STRINGS:
     x = 0

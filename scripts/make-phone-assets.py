@@ -1,4 +1,5 @@
-# 폰 1x 원본을 정수배(2~9배)로 키워 assets/phone/에 저장한다. 원본은 건드리지 않는다.
+# 폰 1x 원본을 정수배(2~10배)로 키워 assets/phone/에 저장한다. 원본은 건드리지 않는다.
+# 앱은 새 폰(v2, scripts/make-phone-v2.py로 그림)을 쓴다.
 # 실행: python3 scripts/make-phone-assets.py
 from pathlib import Path
 from PIL import Image
@@ -18,8 +19,8 @@ def normalize_bg(im):
     return im
 
 
-for name in ["phone-open", "phone-closed"]:
-    src = normalize_bg(Image.open(ROOT / f"design/pixel/{name}@1x.png").convert("RGB"))
+for name, source in [("phone-open", "phone-open-v2"), ("phone-closed", "phone-closed")]:
+    src = normalize_bg(Image.open(ROOT / f"design/pixel/{source}@1x.png").convert("RGB"))
     for k in range(2, 11):
         out = src.resize((src.width * k, src.height * k), Image.NEAREST)
         out.save(ROOT / f"assets/phone/{name}-x{k}.png", optimize=True)
