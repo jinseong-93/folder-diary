@@ -93,7 +93,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 - **React Native + Expo SDK 58** (React Native 0.88, React 19.3), TypeScript, npm.
 - 사용 중인 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림), `expo-font` + `galmuri`(글꼴), `@react-native-async-storage/async-storage`(0단계 최소 저장). 웹 실행용 `react-native-web`. 테스트 `jest-expo`.
 - **Expo Router는 쓰지 않는다.** — 이유: 모든 화면이 액정 안에서 바뀌고 키패드는 항상 보이므로, 화면 전환은 액정 안의 자체 화면 쌓기로 만든다.
-- **키패드 키는 `Pressable`이 아니라 `onPointerDown`으로 만든다.** — 이유: 웹에서 `Pressable`은 아주 빠른 탭의 `onPressIn`을 건너뛰었다(2026-11-30 확인). 키는 손가락이 닿는 즉시 반응해야 한다.
+- **키패드 키는 `Pressable`을 쓰지 않고, 아이폰은 `onTouchStart`, 웹은 `onPointerDown`으로 만든다** (`src/phone/Phone.tsx`). — 이유: 웹에서 `Pressable`은 아주 빠른 탭을 건너뛰었고(2026-11-30), 아이폰에서는 포인터 이벤트가 아예 오지 않았다(2026-12-01). 키는 손가락이 닿는 즉시 반응해야 한다.
 - **Expo는 SDK마다 API가 바뀐다. 기억으로 코드를 쓰지 말고** `package.json`의 `expo` 주 버전에 맞는 문서(`https://docs.expo.dev/versions/v58.0.0/`)를 확인한다.
 - 패키지는 `npm install`이 아니라 `npx expo install <패키지>`로 추가한다. — 이유: SDK와 맞는 버전을 골라 준다.
 - 네이티브 코드가 있는 라이브러리를 추가하면 Expo Go로는 안 되고 개발 빌드(`eas build --profile development`)가 필요하다. `ios/`, `android/` 폴더는 만들지도 고치지도 않는다(설정은 `app.json`과 config plugin으로).

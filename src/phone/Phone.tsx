@@ -81,35 +81,43 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
           KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
             <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
           ))}
-        {KEY_AREAS.map((a) => (
-          <View
-            key={a.id}
-            testID={`key-${a.id}`}
-            style={[styles.abs, box(a.touch)]}
-            onPointerDown={() => {
-              downAt.current = nowMs();
-              setPressed(a.id);
-              onKeyDown?.(a.id);
-              if (longTimer.current) clearTimeout(longTimer.current);
-              longTimer.current = setTimeout(() => {
-                longTimer.current = null;
-                onKeyLong?.(a.id);
-              }, LONG_PRESS_MS);
-            }}
-            onPointerUp={() => release(a.id)}
-            onPointerCancel={() => release(a.id)}
-            onPointerLeave={() => {
-              if (pressed === a.id) release(a.id);
-            }}
-          />
-        ))}
+        {KEY_AREAS.map((a) => {
+          const down = () => {
+            downAt.current = nowMs();
+            setPressed(a.id);
+            onKeyDown?.(a.id);
+            if (longTimer.current) clearTimeout(longTimer.current);
+            longTimer.current = setTimeout(() => {
+              longTimer.current = null;
+              onKeyLong?.(a.id);
+            }, LONG_PRESS_MS);
+          };
+          const up = () => release(a.id);
+          return (
+            <View
+              key={a.id}
+              testID={`key-${a.id}`}
+              style={[styles.abs, box(a.touch)]}
+              {...(IS_WEB
+                ? { onPointerDown: down, onPointerUp: up, onPointerCancel: up, onPointerLeave: pressed === a.id ? up : undefined }
+                : { onTouchStart: down, onTouchEnd: up, onTouchCancel: up })}
+            />
+          );
+        })}
       </View>
     </View>
   );
 }
 
+/**
+ * 키는 손가락이 닿는 즉시 반응해야 한다.
+ * 아이폰: 터치 이벤트(onTouchStart). 포인터 이벤트(onPointerDown)는 아이폰에서 오지 않았다(2026-12-01 확인).
+ * 웹: 포인터 이벤트. 마우스로도 눌러야 하고, Pressable은 아주 빠른 탭을 놓친다.
+ */
+const IS_WEB = Platform.OS === 'web';
+
 // 웹에서 브라우저가 소수 단위로 다시 그릴 때도 흐려지지 않게 최근접 방식으로 그린다.
-const webPixelated = Platform.OS === 'web' ? ({ imageRendering: 'pixelated' } as object) : null;
+const webPixelated = IS_WEB ? ({ imageRendering: 'pixelated' } as object) : null;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BG_COLOR },

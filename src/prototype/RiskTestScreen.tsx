@@ -125,18 +125,21 @@ export default function RiskTestScreen({ onClose }: { onClose?: () => void }) {
   );
 }
 
-// 손가락이 닿는 즉시 반응하는 키. Pressable은 아주 빠른 탭에서 onPressIn을 건너뛰는 경우가 있어 쓰지 않는다.
+// 손가락이 닿는 즉시 반응하는 키. 아이폰은 터치 이벤트, 웹은 포인터 이벤트 (src/phone/Phone.tsx와 같은 이유).
 function KeyButton({ label, onDown }: { label: string; onDown: () => void }) {
   const [down, setDown] = useState(false);
+  const press = () => {
+    setDown(true);
+    onDown();
+  };
+  const release = () => setDown(false);
+  const handlers =
+    Platform.OS === 'web'
+      ? { onPointerDown: press, onPointerUp: release, onPointerCancel: release, onPointerLeave: release }
+      : { onTouchStart: press, onTouchEnd: release, onTouchCancel: release };
   return (
     <View
-      onPointerDown={() => {
-        setDown(true);
-        onDown();
-      }}
-      onPointerUp={() => setDown(false)}
-      onPointerCancel={() => setDown(false)}
-      onPointerLeave={() => setDown(false)}
+      {...handlers}
       style={[styles.key, down && styles.keyPressed]}
     >
       <Text style={styles.keyText} selectable={false}>{label}</Text>
