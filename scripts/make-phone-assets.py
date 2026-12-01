@@ -20,7 +20,7 @@ def normalize_bg(im):
 
 for name in ["phone-open", "phone-closed"]:
     src = normalize_bg(Image.open(ROOT / f"design/pixel/{name}@1x.png").convert("RGB"))
-    for k in range(2, 10):
+    for k in range(2, 11):
         out = src.resize((src.width * k, src.height * k), Image.NEAREST)
         out.save(ROOT / f"assets/phone/{name}-x{k}.png", optimize=True)
 print("ok")

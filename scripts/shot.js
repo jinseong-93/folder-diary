@@ -26,7 +26,8 @@ function serve() {
   const [out, ...steps] = process.argv.slice(2);
   const server = await serve();
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR || 3), hasTouch: true });
+  // VW·VH로 화면 크기를 바꿀 수 있다 (기본 390×844, 아이폰 미니는 375×812)
+  const page = await browser.newPage({ viewport: { width: Number(process.env.VW || 390), height: Number(process.env.VH || 844) }, deviceScaleFactor: Number(process.env.DPR || 3), hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -48,7 +49,8 @@ function serve() {
   await page.waitForTimeout(200);
   await page.screenshot({ path: out });
   const phone = await page.locator('[data-testid="phone"]').boundingBox();
-  console.log(JSON.stringify({ phone, dpr: Number(process.env.DPR || 3), errors }));
+  const view = await page.locator('[data-testid="phone-view"]').boundingBox();
+  console.log(JSON.stringify({ phone, view, dpr: Number(process.env.DPR || 3), errors }));
   await browser.close();
   server.close();
   if (errors.length) process.exit(1);

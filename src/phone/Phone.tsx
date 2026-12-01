@@ -1,9 +1,10 @@
 // 열린 폰을 정수배로 화면에 띄우고, 키 누름을 알려 주고, 액정 영역에 자식 화면을 올린다.
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
-import { DIGIT_BOX, KEY_AREAS, LABEL_ROOM, LCD, PHONE_H, PHONE_W, type KeyId, type Rect } from './layout';
+import { DIGIT_BOX, KEY_AREAS, LABEL_ROOM, LCD, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
 const PHONE_IMAGES: Record<number, number> = {
   2: require('../../assets/phone/phone-open-x2.png'),
@@ -14,6 +15,7 @@ const PHONE_IMAGES: Record<number, number> = {
   7: require('../../assets/phone/phone-open-x7.png'),
   8: require('../../assets/phone/phone-open-x8.png'),
   9: require('../../assets/phone/phone-open-x9.png'),
+  10: require('../../assets/phone/phone-open-x10.png'),
 };
 
 export const BG_COLOR = '#e3cbb3';
@@ -29,12 +31,12 @@ const CellContext = createContext(2);
 export const useCell = () => useContext(CellContext);
 
 /**
- * 기기 물리 픽셀 기준 정수 배율. 미리 키워 둔 이미지를 물리 픽셀 1:1로 보여 주므로
- * 기기가 다시 확대하지 않고, 따라서 보간으로 흐려지지 않는다.
+ * 기기 물리 픽셀 기준 정수 배율. 보여 줄 부분(VIEW)이 노치·홈 바를 뺀 영역에 들어가는 가장 큰 정수배.
+ * 미리 키워 둔 이미지를 물리 픽셀 1:1로 보여 주므로 기기가 다시 확대하지 않고, 보간으로 흐려지지 않는다.
  */
 export function phoneScale(width: number, height: number, pixelRatio: number) {
-  const k = Math.min(Math.floor((width * pixelRatio) / PHONE_W), Math.floor((height * pixelRatio) / PHONE_H));
-  return Math.max(2, Math.min(9, k));
+  const k = Math.min(Math.floor((width * pixelRatio) / VIEW.w), Math.floor((height * pixelRatio) / VIEW.h));
+  return Math.max(2, Math.min(10, k));
 }
 
 type Props = {
@@ -47,8 +49,10 @@ type Props = {
 
 export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const availH = height - insets.top - insets.bottom;
   const pr = PixelRatio.get();
-  const k = phoneScale(width, height, pr);
+  const k = phoneScale(width, availH, pr);
   const cell = k / pr;
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const labelMode = useKeyLabelMode();
@@ -58,11 +62,13 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const longTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const downAt = useRef(0);
 
-  // 가운데 두되, 위치도 물리 픽셀 경계에 맞춘다. 반 픽셀에 놓이면 전체가 흐려진다.
+  // 보여 줄 부분을 노치·홈 바 사이 가운데에 두되, 위치도 물리 픽셀 경계에 맞춘다. 반 픽셀에 놓이면 전체가 흐려진다.
   const phoneW = PHONE_W * cell;
   const phoneH = PHONE_H * cell;
-  const offsetX = Math.floor(((width - phoneW) / 2) * pr) / pr;
-  const offsetY = Math.max(0, Math.floor(((height - phoneH) / 2) * pr) / pr);
+  const viewW = VIEW.w * cell;
+  const viewH = VIEW.h * cell;
+  const offsetX = Math.floor(((width - viewW) / 2) * pr) / pr;
+  const offsetY = Math.floor((insets.top + Math.max(0, (availH - viewH) / 2)) * pr) / pr;
 
   const box = (r: Rect) => ({ left: r.x * cell, top: r.y * cell, width: r.w * cell, height: r.h * cell });
 
@@ -78,41 +84,43 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
 
   return (
     <View style={styles.screen}>
-      <View style={{ position: 'absolute', left: offsetX, top: offsetY, width: phoneW, height: phoneH }} testID="phone">
-        <Image source={PHONE_IMAGES[k]} style={[{ width: phoneW, height: phoneH }, webPixelated]} />
-        <View style={[styles.abs, box(LCD), styles.lcd]} testID="lcd">
-          <CellContext.Provider value={cell}>{children}</CellContext.Provider>
-        </View>
-        {labels.map(([id, lines]) => (
-          <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
-        ))}
-        {pressed &&
-          KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
-            <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
+      <View style={{ position: 'absolute', left: offsetX, top: offsetY, width: viewW, height: viewH, overflow: 'hidden' }} testID="phone-view">
+        <View style={{ position: 'absolute', left: -VIEW.x * cell, top: -VIEW.y * cell, width: phoneW, height: phoneH }} testID="phone">
+          <Image source={PHONE_IMAGES[k]} style={[{ width: phoneW, height: phoneH }, webPixelated]} />
+          <View style={[styles.abs, box(LCD), styles.lcd]} testID="lcd">
+            <CellContext.Provider value={cell}>{children}</CellContext.Provider>
+          </View>
+          {labels.map(([id, lines]) => (
+            <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
           ))}
-        {KEY_AREAS.map((a) => {
-          const down = () => {
-            downAt.current = nowMs();
-            setPressed(a.id);
-            onKeyDown?.(a.id);
-            if (longTimer.current) clearTimeout(longTimer.current);
-            longTimer.current = setTimeout(() => {
-              longTimer.current = null;
-              onKeyLong?.(a.id);
-            }, LONG_PRESS_MS);
-          };
-          const up = () => release(a.id);
-          return (
-            <View
-              key={a.id}
-              testID={`key-${a.id}`}
-              style={[styles.abs, box(a.touch)]}
-              {...(IS_WEB
-                ? { onPointerDown: down, onPointerUp: up, onPointerCancel: up, onPointerLeave: pressed === a.id ? up : undefined }
-                : { onTouchStart: down, onTouchEnd: up, onTouchCancel: up })}
-            />
-          );
-        })}
+          {pressed &&
+            KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
+              <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
+            ))}
+          {KEY_AREAS.map((a) => {
+            const down = () => {
+              downAt.current = nowMs();
+              setPressed(a.id);
+              onKeyDown?.(a.id);
+              if (longTimer.current) clearTimeout(longTimer.current);
+              longTimer.current = setTimeout(() => {
+                longTimer.current = null;
+                onKeyLong?.(a.id);
+              }, LONG_PRESS_MS);
+            };
+            const up = () => release(a.id);
+            return (
+              <View
+                key={a.id}
+                testID={`key-${a.id}`}
+                style={[styles.abs, box(a.touch)]}
+                {...(IS_WEB
+                  ? { onPointerDown: down, onPointerUp: up, onPointerCancel: up, onPointerLeave: pressed === a.id ? up : undefined }
+                  : { onTouchStart: down, onTouchEnd: up, onTouchCancel: up })}
+              />
+            );
+          })}
+        </View>
       </View>
     </View>
   );

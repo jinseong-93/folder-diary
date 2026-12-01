@@ -3,6 +3,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DevContext } from './src/dev';
 import { keyFeedback } from './src/feedback';
 import { FONT_FAMILY } from './src/lcd/Lcd';
@@ -24,18 +25,20 @@ export default function App() {
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG_COLOR }} />;
   if (riskTest) return <RiskTestScreen onClose={() => setRiskTest(false)} />;
   return (
-    <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
-      <Phone
-        onKeyDown={(key) => {
-          keyFeedback(key);
-          dispatchRef.current?.({ key, type: 'down' });
-        }}
-        onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
-        onKeyLong={(key) => dispatchRef.current?.({ key, type: 'long' })}
-      >
-        <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch} />
-      </Phone>
-      <StatusBar style="dark" />
-    </DevContext.Provider>
+    <SafeAreaProvider>
+      <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
+        <Phone
+          onKeyDown={(key) => {
+            keyFeedback(key);
+            dispatchRef.current?.({ key, type: 'down' });
+          }}
+          onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
+          onKeyLong={(key) => dispatchRef.current?.({ key, type: 'long' })}
+        >
+          <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch} />
+        </Phone>
+        <StatusBar style="dark" />
+      </DevContext.Provider>
+    </SafeAreaProvider>
   );
 }

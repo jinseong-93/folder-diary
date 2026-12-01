@@ -5,6 +5,12 @@ export const PHONE_H = 331;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
+/**
+ * 화면에 보여 줄 부분. 위 스피커와 아래 턱은 화면 밖으로 잘라 액정과 키패드를 크게 보여 준다.
+ * 배율은 이 크기 기준으로 정한다. 아이폰 미니(375×812pt, 노치·홈 바 제외 세로 728pt)에서 9배가 되도록 세로 242칸.
+ */
+export const VIEW: Rect = { x: 20, y: 48, w: 114, h: 242 };
+
 /** 액정 안쪽 (76×76칸). 글자는 이 안에만 그린다. */
 export const LCD: Rect = { x: 39, y: 53, w: 76, h: 76 };
 

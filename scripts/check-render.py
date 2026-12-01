@@ -9,6 +9,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 BG = (0xE3, 0xCB, 0xB3)
 LCD = (39, 53, 76, 76)  # src/phone/layout.ts 와 같은 값
+VIEW = (20, 48, 114, 242)  # src/phone/layout.ts 의 VIEW (화면에 보여 줄 부분)
 TEXT = (0x34, 0x42, 0x0E)
 TEXT_INV = (0xE8, 0xEE, 0x8C)
 
@@ -24,9 +25,18 @@ def load_source():
     return im
 
 
+# 숫자 키 옆 글자 자리 (src/phone/layout.ts의 DIGIT_BOX 오른쪽 LABEL_ROOM칸). 글자를 그린 곳이라 원본과 비교하지 않는다.
+DIGITS = [(45, 227, 6, 8), (73, 227, 8, 8), (103, 227, 8, 8), (43, 244, 8, 8), (73, 244, 8, 8), (103, 244, 8, 8),
+          (43, 261, 8, 8), (73, 261, 8, 8), (103, 261, 8, 8), (73, 277, 8, 9)]
+LABEL_ZONES = [(x + w, y - 2, 8, h + 4) for x, y, w, h in DIGITS]
+
+
 def in_lcd(sx, sy):
-    x, y, w, h = LCD
-    return x <= sx < x + w and y <= sy < y + h
+    # 액정과 키 옆 글자 자리: 앱이 그린 곳이라 원본 폰 그림과 비교하지 않는다
+    for x, y, w, h in [LCD, *LABEL_ZONES]:
+        if x <= sx < x + w and y <= sy < y + h:
+            return True
+    return False
 
 
 def on_segment(c, a, b, tol=10):
@@ -47,6 +57,8 @@ def main():
     ph = info["phone"]
     left, top = round(ph["x"] * dpr), round(ph["y"] * dpr)
     k = round(ph["width"] * dpr / 153)
+    vx, vy, vw, vh = VIEW
+    in_view = lambda sx, sy: vx <= sx < vx + vw and vy <= sy < vy + vh
     src = load_source()
     sp, tp = src.load(), shot.load()
     failures = []
@@ -57,8 +69,8 @@ def main():
     # (2) 원본에 없는 섞인 색이 거의 없어야 한다. 보간(부드럽게 확대)되면 경계마다 섞인 색이 생긴다.
     def block_match(L, T):
         tot = ok = 0
-        for sy in range(331):
-            for sx in range(153):
+        for sy in range(vy, vy + vh):
+            for sx in range(vx, vx + vw):
                 if in_lcd(sx, sy):
                     continue
                 tot += 1
@@ -68,8 +80,8 @@ def main():
     ratio, left, top = max((block_match(left + dx, top + dy), left + dx, top + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
     palette = set(sp[x, y] for x in range(153) for y in range(331))
     blended = total = 0
-    for Y in range(top, top + 331 * k):
-        for X in range(left, left + 153 * k):
+    for Y in range(top + vy * k, top + (vy + vh) * k):
+        for X in range(left + vx * k, left + (vx + vw) * k):
             if in_lcd((X - left) // k, (Y - top) // k):
                 continue
             total += 1
@@ -81,9 +93,10 @@ def main():
     def center(sx, sy):
         return tp[left + sx * k + k // 2, top + sy * k + k // 2]
 
-    # render_safe_area: 폰 위쪽 16줄(0~15)은 배경색만
-    bad = sum(1 for sy in range(16) for sx in range(153) if center(sx, sy) != BG)
-    print(f"render_safe_area: 배경이 아닌 칸 {bad}")
+    # render_safe_area: 보여 줄 부분 위쪽(노치 자리)에는 배경색만. 웹에는 노치가 없어 화면 위 끝부터 잰다.
+    view_top = round(info["view"]["y"] * dpr)
+    bad = sum(1 for Y in range(0, view_top, 3) for X in range(0, shot.width, 3) if tp[X, Y] != BG)
+    print(f"render_safe_area: 위쪽 배경이 아닌 픽셀 {bad}")
     if bad:
         failures.append("render_safe_area")
 
