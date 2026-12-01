@@ -1,0 +1,168 @@
+// 천지인 입력기 검사: input_cheonjiin_compose, input_byte_limit_80, input_bot_sentence.
+import * as fs from 'fs';
+import * as path from 'path';
+import { runBot, typeKeys } from '../bot';
+import { AUTO_ADVANCE_MS, emptyInput, finalText, press, type InputKey } from '../cheonjiin';
+
+const t = (seq: string) => typeKeys(seq.split(' ').filter(Boolean) as InputKey[]).text;
+
+describe('input_cheonjiin_compose', () => {
+  test('모음 획 조합', () => {
+    expect(t('0 1 2')).toBe('아');
+    expect(t('0 1 2 2')).toBe('야');
+    expect(t('0 2 1')).toBe('어');
+    expect(t('0 2 2 1')).toBe('여');
+    expect(t('0 2 3')).toBe('오');
+    expect(t('0 3 2')).toBe('우');
+    expect(t('0 3 2 2')).toBe('유');
+    expect(t('0 3 1')).toBe('의');
+    expect(t('0 1 2 1')).toBe('애');
+    expect(t('0 2 1 1')).toBe('에');
+    expect(t('0 2 3 1 2')).toBe('와');
+    expect(t('0 3 2 2 1')).toBe('워');
+    expect(t('0 3 2 1')).toBe('위');
+  });
+
+  test('모음이 되기 전 중간 상태는 · ‥ 로 보인다', () => {
+    expect(t('4 2')).toBe('ㄱ·');
+    expect(t('4 2 2')).toBe('ㄱ‥');
+    expect(t('4 2 2 1')).toBe('겨');
+  });
+
+  test('자음은 누를 때마다 바뀐다 (ㄱ→ㅋ→ㄲ→ㄱ)', () => {
+    expect(t('4')).toBe('ㄱ');
+    expect(t('4 4')).toBe('ㅋ');
+    expect(t('4 4 4')).toBe('ㄲ');
+    expect(t('4 4 4 4')).toBe('ㄱ');
+    expect(t('5 5 1 2')).toBe('라');
+    expect(t('0 0 1 2')).toBe('마');
+  });
+
+  test('받침과 다음 글자 첫소리 넘김', () => {
+    expect(t('4 1 2 5')).toBe('간');
+    expect(t('4 1 2 5 1 2')).toBe('가나');
+    expect(t('6 1 2 5 5 4')).toBe('닭');
+    expect(t('6 1 2 5 5 4 0 1')).toBe('닭이');
+    expect(t('6 1 2 5 5 4 1')).toBe('달기');
+  });
+
+  test('같은 키 자음을 이어 쓸 때는 → 로 넘긴다', () => {
+    expect(t('4 1 2 4')).toBe('각');
+    expect(t('4 1 2 4 right 4 1')).toBe('각기');
+    expect(t('4 1 2 4 4 1')).toBe('가키');
+  });
+
+  test('1초가 지나면 자동으로 다음 글자로 넘어간다', () => {
+    let s = emptyInput();
+    s = press(s, '4', 0).state;
+    s = press(s, '1', 100).state;
+    s = press(s, '2', 200).state;
+    s = press(s, '4', 300).state;
+    s = press(s, '4', 300 + AUTO_ADVANCE_MS).state; // 새 ㄱ
+    s = press(s, '1', 300 + AUTO_ADVANCE_MS + 100).state;
+    expect(finalText(s)).toBe('각기');
+  });
+
+  test('띄어쓰기, 지우기, 전체 지우기', () => {
+    expect(t('4 1 2 # 5 1 2')).toBe('가 나');
+    expect(t('4 1 2 5 delete')).toBe('가');
+    expect(t('4 1 2 delete')).toBe('ㄱ');
+    expect(t('4 1 2 5 clear')).toBe('');
+  });
+
+  test('* 로 한 → 영 → 숫자 모드', () => {
+    expect(t('* 4 4 3 3 5 5 5 right 5 5 5 6 6 6')).toBe('hello');
+    expect(t('* * 1 2 3')).toBe('123');
+    expect(t('* * * 4 1 2')).toBe('가');
+  });
+
+  test('보낼 때는 모음이 안 된 · 를 뺀다', () => {
+    let s = emptyInput();
+    for (const [i, k] of (['4', '1', '2', '4', '2'] as InputKey[]).entries()) s = press(s, k, i * 100).state;
+    expect(finalText(s)).toBe('각');
+  });
+});
+
+describe('input_byte_limit_80', () => {
+  test('한글 40자에서 더 입력되지 않고 막혔다고 알린다', () => {
+    const forty = '가'.repeat(40);
+    const { state, text } = typeKeys(
+      [...forty].flatMap((_, i) => (i === 0 ? ['4', '1', '2'] : ['right', '4', '1', '2']) as InputKey[]),
+    );
+    expect(text).toBe(forty);
+    const r = press(state, '#', 9_999_999); // 띄어쓰기 1바이트도 넘친다
+    expect(r.blocked).toBe(true);
+    expect(finalText(r.state)).toBe(forty);
+  });
+
+  test('받침은 글자 수를 늘리지 않으므로 80바이트에서도 들어간다', () => {
+    const { state } = typeKeys([...'가'.repeat(40)].flatMap((_, i) => (i === 0 ? ['4', '1', '2'] : ['right', '4', '1', '2']) as InputKey[]));
+    const r = press(state, '5', 9_999_999);
+    expect(r.blocked).toBe(false);
+    expect(finalText(r.state).endsWith('간')).toBe(true);
+  });
+
+  test('영문·숫자는 1바이트라 80자까지', () => {
+    const { text, blocked } = typeKeys(['*', '*', ...Array(81).fill('1')] as InputKey[]);
+    expect(text.length).toBe(80);
+    expect(blocked).toBe(1);
+  });
+});
+
+const SENTENCES = [
+  '오늘은 비가 왔다',
+  '우산을 안 가져가서 편의점에서 하나 샀다',
+  '닭갈비 먹고 싶다',
+  '꽃이 피었다 봄이다',
+  '괜찮아 잘하고 있어',
+  '읽고 싶은 책 3권',
+  '내일 9시 회의',
+  '1년 뒤의 나에게',
+  '삶은 계란 맛있다',
+  '쌍둥이 똑같아',
+  '앉아서 쉬었다',
+  '훨씬 낫다',
+  'ok 알겠어',
+  'hello world',
+];
+
+describe('input_bot_sentence', () => {
+  const log: string[] = [];
+  afterAll(() => {
+    // 누른 횟수 기록: 입력이 답답한지 가늠하는 참고값
+    const out = path.join(__dirname, '..', '..', '..', 'docs', 'qa', 'input-bot.md');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(
+      out,
+      ['# 입력 봇 기록', '', '`npm test`가 자동으로 갱신한다. 누른 횟수는 답답함을 가늠하는 참고값이다.', '', '| 문장 | 글자 수 | 누른 횟수 | 글자당 |', '| --- | --- | --- | --- |', ...log, ''].join('\n'),
+    );
+  });
+
+  test.each(SENTENCES)('%s', (sentence) => {
+    const r = runBot(sentence);
+    expect(r.text).toBe(sentence);
+    expect(r.ok).toBe(true);
+    const chars = [...sentence].length;
+    log.push(`| ${sentence} | ${chars} | ${r.presses} | ${(r.presses / chars).toFixed(1)} |`);
+  });
+
+  test('한글 완성형 11,172자를 모두 칠 수 있다', () => {
+    const failed: string[] = [];
+    for (let c = 0xac00; c <= 0xd7a3; c++) {
+      const ch = String.fromCharCode(c);
+      if (runBot(ch).text !== ch) failed.push(ch);
+    }
+    expect(failed).toEqual([]);
+  });
+
+  test('두 글자 이어 치기 (무작위 5,000쌍)', () => {
+    let seed = 7;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const failed: string[] = [];
+    for (let i = 0; i < 5000; i++) {
+      const pair = String.fromCharCode(0xac00 + Math.floor(rand() * 11172)) + String.fromCharCode(0xac00 + Math.floor(rand() * 11172));
+      if (runBot(pair).text !== pair) failed.push(pair);
+    }
+    expect(failed.slice(0, 10)).toEqual([]);
+  });
+});
