@@ -32,7 +32,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'qa', 'key-latency.md');
   await page.waitForTimeout(300);
 
   // "오늘은 비가 왔다"를 치며 키마다 잰다
-  const keys = '0 2 3 5 5 3 5 0 3 2 5 # 7 1 4 1 2 # 0 2 3 1 2 8 right 6 1 2'.split(' ');
+  const keys = '0 2 3 5 3 5 5 0 3 5 # 7 1 4 1 2 # 0 2 3 1 2 8 8 8 6 1 2'.split(' ');
   const samples = await page.evaluate(async (keys) => {
     const lcd = document.querySelector('[data-testid="lcd"]');
     const out = [];
