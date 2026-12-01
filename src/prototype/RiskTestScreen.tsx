@@ -35,7 +35,8 @@ export default function RiskTestScreen() {
   const pressedAt = useRef<number | null>(null);
 
   useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
+    // 무음 모드에서는 버튼음을 끈다. 당시 폰의 매너 모드처럼 진동만 남는다.
+    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   }, []);
 
   // 글자가 바뀐 뒤 다음 프레임이 그려질 때까지의 시간을 잰다.
