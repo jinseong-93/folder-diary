@@ -122,7 +122,7 @@ INBOX.md           사람이 적는 지시·감상
 STATUS.md          진행 상황, 인수인계
 docs/              기획서, 디자인 스펙, 참고자료 적용점
 App.tsx, index.ts  앱 진입점
-src/phone/         폰 표시, 키 좌표(layout.ts)
+src/phone/         폰 표시, 키 좌표(layout.ts), 숫자 키 옆 글자(keyLabels.ts)
 src/lcd/           액정 글자·상자·스프라이트·번호 메뉴 부품
 src/nav/           액정 안 화면 쌓기, 키 전달(useKeys)
 src/input/         천지인 입력기, 입력 봇
@@ -130,7 +130,7 @@ src/text/          바이트·폭 계산, 글자 표(자동 생성)
 src/screens/       화면들. index.tsx에 등록
 src/data/          저장
 src/prototype/     준비 단계 기기 시험(R3)용. 0단계 판정 뒤 지움
-scripts/           이미지·소리·글자 표 생성, 화면 검사, 반응 시간 측정
+scripts/           이미지·소리·글자 표·키 글자 크기 생성, 화면 검사, 반응 시간 측정
 docs/qa/           입력 봇·반응 시간 기록, 연출 검토 결과
 assets/            폰 이미지(phone/, 생성물), 소리(sounds/, 생성물), 앱 아이콘
 design/pixel/      확정 픽셀 폰 (1x 원본 + 8x 확대본). 1x는 덮어쓰지 않음

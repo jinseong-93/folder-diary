@@ -20,6 +20,9 @@ const OUT = path.join(__dirname, '..', 'docs', 'qa', 'key-latency.md');
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   await page.goto(`http://localhost:${server.address().port}/`);
+  // 처음 문자 쓰기 때 뜨는 사용법을 이미 본 것으로 해 둔다 (키가 사용법 화면에 먹히지 않게)
+  await page.evaluate(() => localStorage.setItem('help.seen.v1', '1'));
+  await page.reload();
   await page.waitForSelector('[data-testid="phone"]');
   await page.evaluate(() => document.fonts.ready);
   const press = (id) =>
