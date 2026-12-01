@@ -35,4 +35,6 @@ def save(name, samples):
 save("key-beep.wav", tone(1400, 45))
 # 80바이트 경고: 낮은 음 두 번
 save("warn-beep.wav", tone(520, 70) + silence(50) + tone(520, 70))
+# 전송 완료: 올라가는 두 음
+save("send-done.wav", tone(880, 90) + silence(30) + tone(1320, 140))
 print("ok")

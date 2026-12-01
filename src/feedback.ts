@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 
 const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
 const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
+const sendDone = createAudioPlayer(require('../assets/sounds/send-done.wav'));
 
 let audioReady = false;
 function ensureAudioMode() {
@@ -32,4 +33,10 @@ export function keyFeedback() {
 export function warnFeedback() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   play(warnBeep);
+}
+
+/** 전송 완료 */
+export function sendDoneFeedback() {
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  play(sendDone);
 }

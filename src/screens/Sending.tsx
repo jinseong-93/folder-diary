@@ -1,34 +1,94 @@
-// 전송: 문자를 저장하고 "전송되었습니다"를 보여 준 뒤 처음 화면으로 돌아간다. (0-6에서 연출을 더한다)
-import { useEffect, useState } from 'react';
+// 전송 연출: 덮개가 닫히고 → 편지봉투가 점 단위로 날아가고 → "전송되었습니다". 그동안 문자를 저장한다.
+import { useEffect, useRef, useState } from 'react';
 import { saveMessage } from '../data/messages';
-import { LcdText, lineTop, LCD_COLS } from '../lcd/Lcd';
+import { sendDoneFeedback } from '../feedback';
+import { LCD_COLS, LcdBox, LcdSprite, LcdText, lineTop } from '../lcd/Lcd';
+import { ENVELOPE } from '../lcd/sprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
 import { textWidth } from '../text/measure';
 
+const TICK_MS = 80; // 약 12장/초: 당시 액정처럼 뚝뚝 끊기게
+const OPEN_UNTIL = 480;
+const CLOSE_UNTIL = 720;
+const FLY_UNTIL = 1680;
+const HOLD_AFTER_DONE = 1200;
+
+const START_X = Math.round((LCD_COLS - ENVELOPE.closed.w) / 2);
+const START_Y = 22;
+const BAR = { x: 8, y: 60, w: 60, h: 5 };
+
+const centered = (s: string) => Math.round((LCD_COLS - textWidth(s)) / 2);
+
 export default function Sending() {
   const nav = useNav();
-  const [done, setDone] = useState(false);
   const text = String(nav.route.params?.text ?? '');
+  const [t, setT] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const doneRef = useRef(false);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    saveMessage(text).then(() => {
-      setDone(true);
-      timer = setTimeout(nav.home, 1500);
-    });
-    return () => clearTimeout(timer);
-  }, [text, nav.home]);
+    saveMessage(text).then(() => setSaved(true));
+    const start = Date.now();
+    const id = setInterval(() => setT(Date.now() - start), TICK_MS);
+    return () => clearInterval(id);
+  }, [text]);
 
-  // 전송 중에는 키를 막는다. 끝나면 아무 키로나 바로 넘어간다.
+  const done = saved && t >= FLY_UNTIL;
+
+  useEffect(() => {
+    if (!done || doneRef.current) return;
+    doneRef.current = true;
+    sendDoneFeedback();
+    const id = setTimeout(nav.home, HOLD_AFTER_DONE);
+    return () => clearTimeout(id);
+  }, [done, nav.home]);
+
+  // 연출 중에는 키를 막는다. 끝난 뒤에는 아무 키로나 바로 처음 화면으로.
   useKeys(({ type }) => {
     if (type === 'down' && done) nav.home();
     return true;
   });
 
-  const label = done ? '전송되었습니다' : '전송 중입니다';
+  if (done) {
+    return (
+      <LcdText x={centered('전송되었습니다')} y={lineTop(3)}>
+        전송되었습니다
+      </LcdText>
+    );
+  }
+
+  let envelope = null;
+  if (t < OPEN_UNTIL) envelope = <LcdSprite sprite={ENVELOPE.open} x={START_X} y={START_Y} />;
+  else if (t < CLOSE_UNTIL) envelope = <LcdSprite sprite={ENVELOPE.closed} x={START_X} y={START_Y} />;
+  else if (t < FLY_UNTIL) {
+    // 오른쪽 위로 한 틱에 4칸·1칸씩. 점 단위로만 움직인다. 제목 글자와 겹치지 않게 완만하게.
+    const step = Math.floor((t - CLOSE_UNTIL) / TICK_MS);
+    const x = START_X + step * 4;
+    const y = START_Y - step;
+    envelope = (
+      <>
+        <LcdSprite sprite={ENVELOPE.closed} x={x} y={y} />
+        {/* 속도선: 봉투 왼쪽 뒤에 짧은 가로줄 셋 */}
+        <LcdBox x={x - 7} y={y + 9} w={4} h={1} />
+        <LcdBox x={x - 9} y={y + 11} w={5} h={1} />
+        <LcdBox x={x - 6} y={y + 13} w={3} h={1} />
+      </>
+    );
+  }
+
+  const progress = Math.min(1, t / FLY_UNTIL);
   return (
-    <LcdText x={Math.round((LCD_COLS - textWidth(label)) / 2)} y={lineTop(3)}>
-      {label}
-    </LcdText>
+    <>
+      <LcdText x={centered('전송 중입니다')} y={lineTop(0)}>
+        전송 중입니다
+      </LcdText>
+      {envelope}
+      {/* 진행 막대: 테두리 + 채움 */}
+      <LcdBox x={BAR.x} y={BAR.y} w={BAR.w} h={1} />
+      <LcdBox x={BAR.x} y={BAR.y + BAR.h - 1} w={BAR.w} h={1} />
+      <LcdBox x={BAR.x} y={BAR.y} w={1} h={BAR.h} />
+      <LcdBox x={BAR.x + BAR.w - 1} y={BAR.y} w={1} h={BAR.h} />
+      <LcdBox x={BAR.x + 2} y={BAR.y + 2} w={Math.floor((BAR.w - 4) * progress)} h={1} />
+    </>
   );
 }

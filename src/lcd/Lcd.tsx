@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useCell } from '../phone/Phone';
 import { textWidth } from '../text/measure';
+import type { Sprite } from './sprites.generated';
 
 export const LCD_INK = '#34420e';
 export const LCD_INK_INVERSE = '#e8ee8c';
@@ -90,6 +91,17 @@ export function SoftKeys({ left, center, right }: { left?: string; center?: stri
         </LcdText>
       ) : null}
       {right ? <RightText y={y} text={right} /> : null}
+    </>
+  );
+}
+
+/** 1비트 스프라이트를 칸 좌표 (x, y)에 그린다 */
+export function LcdSprite({ sprite, x, y }: { sprite: Sprite; x: number; y: number }) {
+  return (
+    <>
+      {sprite.runs.map(([rx, ry, len], i) => (
+        <LcdBox key={i} x={x + rx} y={y + ry} w={len} h={1} />
+      ))}
     </>
   );
 }
