@@ -1,0 +1,94 @@
+// 액정 안에 갈무리7 글자를 폰 픽셀 격자에 맞춰 그리는 부품들.
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useCell } from '../phone/Phone';
+import { textWidth } from '../text/measure';
+
+export const LCD_INK = '#34420e';
+export const LCD_INK_INVERSE = '#e8ee8c';
+export const FONT_FAMILY = 'Galmuri7';
+
+/** 액정 76×76칸 안의 줄 배치 (칸 단위). 한 줄은 10칸, 글자는 줄 위에서 1칸 아래부터 7칸 높이. */
+export const LCD_COLS = 76;
+export const LINE_H = 10;
+export const MARGIN_X = 2;
+export const lineTop = (i: number) => 3 + i * LINE_H;
+/** 본문 폭(글꼴 픽셀): 좌우 여백 2칸씩 뺀 72칸 = 한글 9자 */
+export const TEXT_WIDTH = LCD_COLS - MARGIN_X * 2;
+
+type TextProps = {
+  /** 액정 왼쪽 위 기준 칸 좌표 */
+  x: number;
+  y: number;
+  children: string;
+  inverse?: boolean;
+};
+
+/**
+ * 글자 한 줄. 글꼴 1픽셀 = 폰 1칸이 되도록 크기를 맞춘다(갈무리7은 8픽셀 = 1em).
+ * 줄 높이를 글꼴의 ascent+descent(9픽셀)와 같게 두면 기준선이 줄 위에서 8칸 아래에 놓인다.
+ */
+export function LcdText({ x, y, children, inverse }: TextProps) {
+  const cell = useCell();
+  return (
+    <Text
+      numberOfLines={1}
+      style={[
+        styles.text,
+        {
+          left: x * cell,
+          top: y * cell,
+          fontSize: 8 * cell,
+          lineHeight: 9 * cell,
+          height: 9 * cell,
+          color: inverse ? LCD_INK_INVERSE : LCD_INK,
+        },
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** 칸 단위 사각형. 반전 줄 바탕, 커서, 구분선 등에 쓴다. */
+export function LcdBox({ x, y, w, h, color = LCD_INK, children }: { x: number; y: number; w: number; h: number; color?: string; children?: ReactNode }) {
+  const cell = useCell();
+  return (
+    <View style={[styles.abs, { left: x * cell, top: y * cell, width: w * cell, height: h * cell, backgroundColor: color }]}>
+      {children}
+    </View>
+  );
+}
+
+/** 반전된 한 줄 (제목줄, 선택된 메뉴 등). 줄 전체 폭에 바탕을 깔고 글자를 밝게 쓴다. */
+export function LcdInverseLine({ line, text, right }: { line: number; text: string; right?: string }) {
+  const y = lineTop(line);
+  return (
+    <>
+      <LcdBox x={0} y={y} w={LCD_COLS} h={LINE_H - 1} />
+      <LcdText x={MARGIN_X} y={y} inverse>
+        {text}
+      </LcdText>
+      {right ? <RightText y={y} text={right} inverse /> : null}
+    </>
+  );
+}
+
+/** 오른쪽 끝에 붙여 쓰는 글자 */
+export function RightText({ y, text, inverse }: { y: number; text: string; inverse?: boolean }) {
+  return (
+    <LcdText x={LCD_COLS - MARGIN_X - textWidth(text)} y={y} inverse={inverse}>
+      {text}
+    </LcdText>
+  );
+}
+
+const styles = StyleSheet.create({
+  abs: { position: 'absolute' },
+  text: {
+    position: 'absolute',
+    fontFamily: FONT_FAMILY,
+    includeFontPadding: false,
+    textAlignVertical: 'top',
+  },
+});
