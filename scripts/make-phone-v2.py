@@ -1,4 +1,5 @@
-# 새 폰 그림(v2): 액정과 키를 키운 열린 폴더폰을 1x 격자에 직접 찍는다. 기존 원본(phone-open@1x.png)은 건드리지 않는다.
+# (지난 그림, 앱에서 쓰지 않음) 새 폰 그림(v2): 액정과 키를 키운 열린 폴더폰을 1x 격자에 직접 찍는다.
+# 앱은 v3(scripts/make-phone-v3.py)를 쓴다. 이 스크립트는 좌표를 layout-v2.json에만 쓴다. 기존 원본(phone-open@1x.png)은 건드리지 않는다.
 # 기존 폰과 같은 굵기를 내려고 70×136 "도트 격자"에 그린 뒤 2배로 늘려 140×272칸을 만든다.
 # 결과: design/pixel/phone-open-v2@1x.png, @8x 미리보기, src/phone/layout.generated.ts, scripts/layout.json
 # 실행: python3 scripts/make-phone-v2.py
@@ -240,11 +241,5 @@ layout = {
     "digitBox": digit_box,
     "labelBox": label_box,
 }
-(ROOT / "scripts/layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
-(ROOT / "src/phone/layout.generated.ts").write_text(
-    "// 자동 생성 파일. 직접 고치지 말고 scripts/make-phone-v2.py를 실행한다.\n"
-    "// 새 폰 그림(v2)의 액정·키 좌표 (1x 칸 단위).\n\n"
-    "export const GENERATED_LAYOUT = " + json.dumps(layout, ensure_ascii=False) + " as const;\n",
-    encoding="utf-8",
-)
+(ROOT / "scripts/layout-v2.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
 print("ok", big.size)

@@ -6,8 +6,8 @@ import { BODY_LINES, LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop,
 
 export type MenuItem = { label: string; onSelect: () => void };
 
-// 제목줄 아래, 소프트키 줄 위에 보이는 항목 수 (본문 마지막 줄은 비워 숨 쉴 틈)
-const VISIBLE = BODY_LINES - 1;
+// 제목줄 아래, 소프트키 줄 위에 보이는 항목 수
+const VISIBLE = BODY_LINES;
 
 type Props = {
   title: string;

@@ -1,0 +1,186 @@
+# 새 폰 그림(v3): Gemini로 뽑은 폰(design/source/gemini-phone-v3.webp)을 도트 격자로 정리해 앱에서 쓸 1x 그림과 좌표를 만든다.
+# 1) 도트 격자(약 10px)의 가운데 색을 읽어 98×199 도트로 되돌린다 (압축 번짐 제거)
+# 2) 비슷한 색을 묶고, 배경을 앱 배경색 하나로 맞춘다
+# 3) 워터마크와 5번 키 옆 잡티를 지운다
+# 4) 아이폰 미니에서 12배가 되도록 그림 없는 가로줄 4개를 빼고 몸체만 잘라 86×182 도트로 만든다
+# 5) 액정·키 좌표를 찾아 src/phone/layout.generated.ts, scripts/layout.json으로 쓴다
+# 결과: design/pixel/phone-open-v3@1x.png (1도트 = 1칸), @8x 미리보기
+# 실행: python3 scripts/make-phone-v3.py
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "design/source/gemini-phone-v3.webp"
+APP_BG = (0xE3, 0xCB, 0xB3)
+
+# ── 1) 도트 격자 되돌리기 ────────────────────────────────
+# 격자 간격·시작점은 경계(색이 바뀌는 곳)가 가장 많이 겹치는 값을 찾아 정했다 (가로 10.02, 세로 10.0)
+PX, PHX, PY, PHY = 10.02, 2.5, 10.0, 9.0
+im = np.asarray(Image.open(SRC).convert("RGB")).astype(int)
+H, W, _ = im.shape
+nx, ny = int((W - PHX) // PX), int((H - PHY) // PY)
+art = np.zeros((ny, nx, 3), int)
+for j in range(ny):
+    for i in range(nx):
+        cx, cy = PHX + (i + 0.5) * PX, PHY + (j + 0.5) * PY
+        block = im[int(cy) - 2 : int(cy) + 3, int(cx) - 2 : int(cx) + 3].reshape(-1, 3)
+        art[j, i] = np.median(block, axis=0)
+
+# ── 2) 비슷한 색 묶기 ────────────────────────────────────
+flat = [tuple(c) for c in art.reshape(-1, 3)]
+groups = []
+for c, n in Counter(flat).most_common():
+    for g in groups:
+        if sum(abs(a - b) for a, b in zip(c, g[0])) < 18:
+            g[1].append((c, n))
+            break
+    else:
+        groups.append([c, [(c, n)]])
+cmap = {}
+for _, members in groups:
+    tot = sum(n for _, n in members)
+    mean = tuple(int(round(sum(c[k] * n for c, n in members) / tot)) for k in range(3))
+    for c, _ in members:
+        cmap[c] = mean
+img = Image.new("RGB", (nx, ny))
+px = img.load()
+for j in range(ny):
+    for i in range(nx):
+        px[i, j] = cmap[tuple(art[j, i])]
+
+BG = px[0, 0]
+OUT = (0x25, 0x23, 0x30)
+KEY_FACE = px[45, 136]  # 2번 키 바탕색
+
+
+def flood_bg():
+    """바깥 배경(가장자리와 이어진 배경색)을 앱 배경색으로"""
+    seen = set()
+    q = [(0, 0)]
+    while q:
+        x, y = q.pop()
+        if (x, y) in seen or not (0 <= x < nx and 0 <= y < ny):
+            continue
+        c = px[x, y]
+        if sum(abs(a - b) for a, b in zip(c, BG)) > 30:
+            continue
+        seen.add((x, y))
+        px[x, y] = APP_BG
+        q += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+
+
+# ── 3) 손보기 ────────────────────────────────────────────
+for y in range(186, ny):  # 오른쪽 아래 Gemini 워터마크(반짝이)
+    for x in range(84, nx):
+        px[x, y] = BG
+for x0, x1 in ((39, 42), (53, 56)):  # 5번 키 숫자 양옆 잡티
+    for y in range(145, 151):
+        for x in range(x0, x1 + 1):
+            if px[x, y] != OUT:
+                px[x, y] = KEY_FACE
+flood_bg()
+
+# ── 4) 세로 줄이기와 자르기 ──────────────────────────────
+# 위 줄과 완전히 같은 줄만 뺀다: 덮개 위쪽(22), 액정 안(45), 액정 테두리 아래(71), 방향키와 숫자 키 사이(130)
+REMOVE = [22, 45, 71, 130]
+for r in REMOVE:
+    assert all(px[x, r] == px[x, r - 1] for x in range(nx)), f"{r}번째 줄이 위 줄과 달라 뺄 수 없다"
+X0, X1, Y0, Y1 = 6, 91, 5, 190  # 몸체(외곽선 포함)
+keep_rows = [y for y in range(Y0, Y1 + 1) if y not in REMOVE]
+out = Image.new("RGB", (X1 - X0 + 1, len(keep_rows)))
+op = out.load()
+for ny_, y in enumerate(keep_rows):
+    for x in range(X0, X1 + 1):
+        op[x - X0, ny_] = px[x, y]
+row_map = {y: i for i, y in enumerate(keep_rows)}
+
+
+def ry(y):
+    """원래 줄 번호 → 줄인 뒤 줄 번호 (빠진 줄이면 바로 아래 줄)"""
+    while y not in row_map:
+        y += 1
+    return row_map[y]
+
+
+out.save(ROOT / "design/pixel/phone-open-v3@1x.png")
+out.resize((out.width * 8, out.height * 8), Image.NEAREST).save(ROOT / "design/pixel/phone-open-v3@8x.png")
+
+# ── 5) 좌표 ──────────────────────────────────────────────
+# 키 안쪽(외곽선 안) 사각형. 외곽선으로 둘러싸인 영역을 찾아 잰 값이고, 외곽선이 끊긴 키는 같은 줄·열 키에 맞췄다.
+COLS = [(14, 34), (39, 59), (63, 83)]
+ROWS = [(132, 140), (144, 151), (155, 162), (166, 174)]
+LABELS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]]
+FUNC = {
+    "softLeft": (14, 105, 31, 112),
+    "softRight": (66, 105, 83, 112),
+    "call": (14, 117, 31, 126),
+    "end": (66, 117, 83, 126),
+}
+DPAD = (36, 103, 61, 127)  # 방향키 둥근 판 안쪽
+OK = (44, 111, 53, 119)
+LCD_IN = None  # 아래에서 액정 색으로 찾는다
+
+
+def rect(x0, y0, x1, y1, pad=(0, 0, 0, 0)):
+    """원래 좌표(도트) → 잘라 줄인 1x 좌표 {x,y,w,h}. pad는 바깥으로 넓힐 도트 수 (왼, 위, 오른, 아래)"""
+    l, t, r, b = pad
+    top, bottom = ry(y0 - t), ry(y1 + b)
+    return {"x": x0 - l - X0, "y": top, "w": x1 - x0 + 1 + l + r, "h": bottom - top + 1}
+
+
+keys = []
+# 기능 키: 그림에서는 외곽선까지(1도트), 터치는 주변 틈까지
+for kid, (x0, y0, x1, y1) in FUNC.items():
+    keys.append({"id": kid, "visual": rect(x0, y0, x1, y1, (1, 1, 1, 1)), "touch": rect(x0, y0, x1, y1, (3, 3, 3, 2))})
+# 방향키: OK 먼저, 그 바깥을 네 방향으로 나눈다 (앞에 있는 것이 우선)
+dx0, dy0, dx1, dy1 = DPAD
+ox0, oy0, ox1, oy1 = OK
+keys.append({"id": "ok", "visual": rect(*OK, (1, 1, 1, 1)), "touch": rect(*OK, (1, 1, 1, 1))})
+keys.append({"id": "up", "visual": rect(ox0, dy0, ox1, oy0 - 2), "touch": rect(dx0 - 1, dy0 - 2, dx1 + 1, oy0 - 2)})
+keys.append({"id": "down", "visual": rect(ox0, oy1 + 2, ox1, dy1), "touch": rect(dx0 - 1, oy1 + 2, dx1 + 1, dy1 + 3)})
+keys.append({"id": "left", "visual": rect(dx0, oy0, ox0 - 2, oy1), "touch": rect(dx0 - 2, oy0 - 1, ox0 - 2, oy1 + 1)})
+keys.append({"id": "right", "visual": rect(ox1 + 2, oy0, dx1, oy1), "touch": rect(ox1 + 2, oy0 - 1, dx1 + 2, oy1 + 1)})
+
+digit_box, label_box = {}, {}
+digit_dots = {}
+for r, (y0, y1) in enumerate(ROWS):
+    for c, (x0, x1) in enumerate(COLS):
+        kid = LABELS[r][c]
+        # 키 사이 틈(가로 4도트, 세로 2~3도트)의 가운데까지 터치
+        keys.append({"id": kid, "visual": rect(x0, y0, x1, y1, (1, 1, 1, 1)), "touch": rect(x0, y0, x1, y1, (3 if c == 0 else 2, 2, 3 if c == 2 else 2, 2))})
+        # 숫자 그림 자리: 키 테두리 안쪽의 가장 어두운 도트(숫자 획).
+        # 숫자는 키의 왼쪽 60% 안에 있다 (오른쪽 끝 둥근 모서리의 외곽선을 잡지 않게)
+        dark = [(x, y) for y in range(y0 + 1, y1) for x in range(x0 + 2, x0 + int((x1 - x0) * 0.6)) if sum(px[x, y]) / 3 < 80]
+        digit_dots[kid] = dark
+        dxs, dys = [p[0] for p in dark], [p[1] for p in dark]
+        digit_box[kid] = rect(min(dxs), min(dys), max(dxs), max(dys))
+# 글자 자리: 같은 열의 키는 글자 시작을 맞춘다 (그 열에서 가장 오른쪽 숫자 끝 + 2도트 띄움 ~ 키 안쪽 끝 1도트 전)
+for c, (x0, x1) in enumerate(COLS):
+    start = max(max(p[0] for p in digit_dots[LABELS[r][c]]) for r in range(4)) + 3
+    for r, (y0, y1) in enumerate(ROWS):
+        label_box[LABELS[r][c]] = rect(start, y0 + 1, x1 - 1, y1 - 1)
+
+# 액정: 노랑연두 바탕 영역
+lx = [x for y in range(ny) for x in range(nx) if px[x, y][1] > 170 and px[x, y][2] < 130 and px[x, y][0] > 150]
+ly = [y for y in range(ny) for x in range(nx) if px[x, y][1] > 170 and px[x, y][2] < 130 and px[x, y][0] > 150]
+lcd = rect(min(lx), min(ly), max(lx), max(ly))
+
+layout = {
+    "phone": {"w": out.width, "h": out.height},
+    "lcd": lcd,
+    "keys": keys,
+    "digitBox": digit_box,
+    "labelBox": label_box,
+}
+(ROOT / "scripts/layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
+(ROOT / "src/phone/layout.generated.ts").write_text(
+    "// 자동 생성 파일. 직접 고치지 말고 scripts/make-phone-v3.py를 실행한다.\n"
+    "// 새 폰 그림(v3)의 액정·키 좌표 (1x 칸 = 폰 그림 1도트).\n\n"
+    "export const GENERATED_LAYOUT = " + json.dumps(layout, ensure_ascii=False) + " as const;\n",
+    encoding="utf-8",
+)
+print("ok", out.size, "lcd", lcd, "colors", len(set(out.get_flattened_data())))

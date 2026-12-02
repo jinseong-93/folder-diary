@@ -8,7 +8,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BG = (0xE3, 0xCB, 0xB3)
-# 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v2.py)
+# 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v3.py)
 LAYOUT = json.loads((ROOT / "scripts/layout.json").read_text(encoding="utf-8"))
 PW, PH = LAYOUT["phone"]["w"], LAYOUT["phone"]["h"]
 LCD = tuple(LAYOUT["lcd"][k] for k in "xywh")
@@ -18,7 +18,7 @@ TEXT_INV = (0xE8, 0xEE, 0x8C)
 
 
 def load_source():
-    im = Image.open(ROOT / "design/pixel/phone-open-v2@1x.png").convert("RGB")
+    im = Image.open(ROOT / "design/pixel/phone-open-v3@1x.png").convert("RGB")
     px = im.load()
     for y in range(im.height):
         for x in range(im.width):

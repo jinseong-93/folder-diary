@@ -4,7 +4,7 @@ import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
-import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
+import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, LCD_DOTS, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
 const PHONE_IMAGES: Record<number, number> = {
   2: require('../../assets/phone/phone-open-x2.png'),
@@ -16,6 +16,12 @@ const PHONE_IMAGES: Record<number, number> = {
   8: require('../../assets/phone/phone-open-x8.png'),
   9: require('../../assets/phone/phone-open-x9.png'),
   10: require('../../assets/phone/phone-open-x10.png'),
+  11: require('../../assets/phone/phone-open-x11.png'),
+  12: require('../../assets/phone/phone-open-x12.png'),
+  13: require('../../assets/phone/phone-open-x13.png'),
+  14: require('../../assets/phone/phone-open-x14.png'),
+  15: require('../../assets/phone/phone-open-x15.png'),
+  16: require('../../assets/phone/phone-open-x16.png'),
 };
 
 export const BG_COLOR = '#e3cbb3';
@@ -26,7 +32,7 @@ const MIN_PRESSED_MS = 80;
 // 키 이벤트 처리 중에만 부르는 시계 (렌더 중에는 부르지 않는다)
 const nowMs = () => Date.now();
 
-/** 1x 폰 픽셀 하나가 몇 pt인지. 액정 안 화면은 이 값으로 좌표를 잡는다. */
+/** 액정 도트 하나가 몇 pt인지. 액정 안 화면은 이 값으로 좌표를 잡는다. */
 const CellContext = createContext(2);
 export const useCell = () => useContext(CellContext);
 
@@ -36,7 +42,7 @@ export const useCell = () => useContext(CellContext);
  */
 export function phoneScale(width: number, height: number, pixelRatio: number) {
   const k = Math.min(Math.floor((width * pixelRatio) / VIEW.w), Math.floor((height * pixelRatio) / VIEW.h));
-  return Math.max(2, Math.min(10, k));
+  return Math.max(2, Math.min(16, k));
 }
 
 type Props = {
@@ -54,6 +60,10 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const pr = PixelRatio.get();
   const k = phoneScale(width, availH, pr);
   const cell = k / pr;
+  // 액정 글자 격자: 액정 도트 한 칸 = lcdPx 물리 픽셀. 액정 가운데에 물리 픽셀 경계로 맞춰 놓는다.
+  const lcdPx = Math.max(1, Math.floor(Math.min((LCD.w * k) / LCD_DOTS.w, (LCD.h * k) / LCD_DOTS.h)));
+  const lcdLeft = (LCD.x * k + Math.floor((LCD.w * k - LCD_DOTS.w * lcdPx) / 2)) / pr;
+  const lcdTop = (LCD.y * k + Math.floor((LCD.h * k - LCD_DOTS.h * lcdPx) / 2)) / pr;
   const [pressed, setPressed] = useState<KeyId | null>(null);
   const labelMode = useKeyLabelMode();
   const labels = Object.entries(KEY_LABELS[labelMode]) as [KeyId, string[]][];
@@ -87,8 +97,11 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
       <View style={{ position: 'absolute', left: offsetX, top: offsetY, width: viewW, height: viewH, overflow: 'hidden' }} testID="phone-view">
         <View style={{ position: 'absolute', left: -VIEW.x * cell, top: -VIEW.y * cell, width: phoneW, height: phoneH }} testID="phone">
           <Image source={PHONE_IMAGES[k]} style={[{ width: phoneW, height: phoneH }, webPixelated]} />
-          <View style={[styles.abs, box(LCD), styles.lcd]} testID="lcd">
-            <CellContext.Provider value={cell}>{children}</CellContext.Provider>
+          <View
+            style={[styles.abs, styles.lcd, { left: lcdLeft, top: lcdTop, width: (LCD_DOTS.w * lcdPx) / pr, height: (LCD_DOTS.h * lcdPx) / pr }]}
+            testID="lcd"
+          >
+            <CellContext.Provider value={lcdPx / pr}>{children}</CellContext.Provider>
           </View>
           {labels.map(([id, lines]) => (
             <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
@@ -149,7 +162,7 @@ function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: num
   const centerY = (d.y + d.h / 2) * k;
 
   if (lines[0] === 'DOT') {
-    const size = 2 * k; // 숫자 획 굵기(2칸)와 같은 점
+    const size = 2 * lp; // 자모 획(글꼴 1픽셀)의 두 배 크기 점
     return <View pointerEvents="none" style={[styles.dot, { left: roomX / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
   }
 

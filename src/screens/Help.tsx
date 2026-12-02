@@ -2,15 +2,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { HELP_SEEN_KEY } from '../data/flags';
-import { LcdInverseLine, LcdText, lineTop, MARGIN_X, SoftKeys } from '../lcd/Lcd';
+import { BODY_LINES, LcdInverseLine, LcdText, lineTop, MARGIN_X, SoftKeys } from '../lcd/Lcd';
 import { useKeys, useNav } from '../nav/Navigator';
 import { HELP_PAGES } from './helpPages';
+
+// 액정 본문 줄 수에 맞춰 쪽을 나눈다 (넘치는 줄은 같은 제목의 다음 쪽으로)
+const PAGES = HELP_PAGES.flatMap((p) =>
+  Array.from({ length: Math.ceil(p.lines.length / BODY_LINES) }, (_, i) => ({ title: p.title, lines: p.lines.slice(i * BODY_LINES, (i + 1) * BODY_LINES) })),
+);
 
 
 export default function Help() {
   const nav = useNav();
   const [page, setPage] = useState(0);
-  const last = page === HELP_PAGES.length - 1;
+  const last = page === PAGES.length - 1;
 
   // 한 번이라도 보면 다음부터 자동으로 띄우지 않는다
   useEffect(() => {
@@ -35,10 +40,10 @@ export default function Help() {
     return false; // 종료 키는 처음 화면으로
   });
 
-  const { title, lines } = HELP_PAGES[page];
+  const { title, lines } = PAGES[page];
   return (
     <>
-      <LcdInverseLine line={0} text={title} right={`${page + 1}/${HELP_PAGES.length}`} />
+      <LcdInverseLine line={0} text={title} right={`${page + 1}/${PAGES.length}`} />
       {lines.map((l, i) => (
         <LcdText key={i} x={MARGIN_X} y={lineTop(i + 1)}>
           {l}
