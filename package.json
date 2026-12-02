@@ -39,7 +39,8 @@
     "check:render": "node scripts/render-check.js",
     "test": "jest",
     "test:p0": "jest -t \"^(input_cheonjiin_compose|input_byte_limit_80|input_bot_sentence|data_save_load|message_locked_until_arrival)\"",
-    "perf:keys": "node scripts/perf-key-latency.js"
+    "perf:keys": "node scripts/perf-key-latency.js",
+    "check:spam": "node scripts/stress-keys.js"
   },
   "private": true,
   "jest": {

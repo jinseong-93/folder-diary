@@ -12,6 +12,7 @@ const OPEN_UNTIL = 480;
 const CLOSE_UNTIL = 720;
 const FLY_UNTIL = 1680;
 const HOLD_AFTER_DONE = 1200;
+const SKIP_AFTER = 500;
 
 const START_X = Math.round((LCD_COLS - ENVELOPE.closed.w) / 2);
 // 봉투는 액정 가운데쯤, 진행 막대는 아래쪽에. 액정 크기에 맞춰 정한다.
@@ -28,6 +29,7 @@ export default function Sending() {
   const text = String(nav.route.params?.text ?? '');
   const [t, setT] = useState(0);
   const [saved, setSaved] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   const doneRef = useRef(false);
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function Sending() {
     return () => clearInterval(id);
   }, [text]);
 
-  const done = saved && t >= FLY_UNTIL;
+  const done = saved && (t >= FLY_UNTIL || skipped);
 
   useEffect(() => {
     if (!done || doneRef.current) return;
@@ -47,9 +49,12 @@ export default function Sending() {
     return () => clearTimeout(id);
   }, [done, nav.home]);
 
-  // 연출 중에는 키를 막는다. 끝난 뒤에는 아무 키로나 바로 처음 화면으로.
+  // 처음 0.5초는 키를 막는다(전송 키를 두 번 눌러 연출이 바로 끝나지 않게).
+  // 그 뒤에는 아무 키로나 연출을 건너뛰고, 끝난 뒤에는 처음 화면으로. 키가 안 먹는 시간이 길면 멈춘 것처럼 느껴진다.
   useKeys(({ type }) => {
-    if (type === 'down' && done) nav.home();
+    if (type !== 'down') return true;
+    if (done) nav.home();
+    else if (t >= SKIP_AFTER) setSkipped(true);
     return true;
   });
 

@@ -1,6 +1,7 @@
 // 번호 메뉴: 숫자 키로 바로 고르고, 방향키로 움직이고, OK·왼쪽 소프트키로 연다. 고른 줄은 반전된다.
 import { useState } from 'react';
 import { useKeys } from '../nav/Navigator';
+import type { KeyId } from '../phone/layout';
 import { BODY_LINES, LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, SoftKeys } from './Lcd';
 
 export type MenuItem = { label: string; onSelect: () => void };
@@ -15,14 +16,17 @@ type Props = {
   back?: boolean;
   /** 뒤로를 직접 처리할 때 (화면 안에 띄운 메뉴). 없으면 화면을 하나 뒤로 간다. */
   onBack?: () => void;
+  /** 메뉴보다 먼저 키를 받아 처리한다 (true면 처리함) */
+  onKey?: (key: KeyId) => boolean;
 };
 
-export default function NumberMenu({ title, items, back = true, onBack }: Props) {
+export default function NumberMenu({ title, items, back = true, onBack, onKey }: Props) {
   const [index, setIndex] = useState(0);
   const first = Math.min(Math.max(0, index - VISIBLE + 1), Math.max(0, items.length - VISIBLE));
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return false;
+    if (onKey?.(key)) return true;
     if (key === 'softRight' && onBack) {
       onBack();
       return true;

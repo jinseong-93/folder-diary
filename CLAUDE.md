@@ -73,6 +73,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 - `npm test` — input_*, data_save_load (jest). P0만은 `npm run test:p0`
 - `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
 - `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
+- `npm run build:web && npm run check:spam` — input_spam_no_freeze
 
 | 단계 | 이름 | 확인 내용 |
 | --- | --- | --- |
@@ -86,6 +87,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | P1 | `render_palette_only` | 화면에 디자인 스펙 밖의 색이 없다 |
 | P1 | `render_safe_area` | 보여 줄 부분 위쪽(노치 자리)에는 배경만 있다 |
 | P1 | `input_emoji_blocked` | 요즘 이모지는 입력되지 않고 허용된 특수문자만 들어간다 |
+| P1 | `input_spam_no_freeze` | 통화 키·왼쪽 소프트키를 막 눌러도 화면이 1초 넘게 그대로 멈춰 있지 않다 (키를 막는 구간은 짧게, 아무 일도 안 하는 키에는 안내를 띄운다) |
 | P1 | `perf_key_latency` | 키를 누른 뒤 글자가 보일 때까지의 시간을 재서 날짜와 함께 기록한다 |
 | 수시 | 연출 검토 | `docs/참고자료-적용점.md` 2장의 검토 프롬프트. 0단계 완료 후, 1.0 출시 전 |
 

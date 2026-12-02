@@ -20,7 +20,7 @@ import { BODY_LINES, LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, Right
 import NumberMenu from '../lcd/NumberMenu';
 import { useKeys, useNav } from '../nav/Navigator';
 import { setKeyLabelMode } from '../phone/keyLabels';
-import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes } from '../text/measure';
+import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes, textWidth } from '../text/measure';
 
 const MODE_LABEL = { ko: '한', en: 'A', num: '1' } as const;
 const MODE_NAME = { ko: '한글', en: '영문', num: '숫자' } as const;
@@ -31,6 +31,7 @@ export default function Compose() {
   const [input, setInput] = useState<InputState>(emptyInput);
   const [menuOpen, setMenuOpen] = useState(false);
   const [warn, setWarn] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   // 키가 화면이 다시 그려지기 전에 연달아 들어와도 앞 입력을 잃지 않도록 최신 상태를 따로 둔다.
   const inputRef = useRef(input);
 
@@ -61,6 +62,13 @@ export default function Compose() {
     return () => clearTimeout(id);
   }, [warn]);
 
+  // 잠깐 띄우는 안내 문구 (1.2초)
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(null), 1200);
+    return () => clearTimeout(id);
+  }, [notice]);
+
   const apply = (key: InputKey) => {
     const r = press(inputRef.current, key, Date.now());
     update(r.state);
@@ -73,7 +81,10 @@ export default function Compose() {
   const send = () => {
     const text = finalText(inputRef.current).trim();
     if (!text) {
+      // 경고음만 내면 눌러도 아무 일이 없는 것처럼 보인다. 메뉴를 닫고 이유를 보여 준다.
       warnFeedback();
+      setMenuOpen(false);
+      setNotice('보낼 내용이 없습니다');
       return;
     }
     nav.replace('sending', { text });
@@ -98,6 +109,12 @@ export default function Compose() {
       <NumberMenu
         title="옵션"
         onBack={close}
+        onKey={(key) => {
+          // 옵션 메뉴에서도 통화 키는 전송
+          if (key !== 'call') return false;
+          send();
+          return true;
+        }}
         items={[
           { label: '전송', onSelect: send },
           {
@@ -121,7 +138,7 @@ export default function Compose() {
   }
 
   return (
-    <Editor input={input} header={header} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
+    <Editor input={input} header={header} notice={notice} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
   );
 }
 
@@ -141,6 +158,7 @@ function Header({ text, mode, flash }: { text: string; mode: Mode; flash: boolea
 type EditorProps = {
   input: InputState;
   header: React.ReactNode;
+  notice: string | null;
   apply: (key: InputKey) => void;
   update: (s: InputState) => void;
   inputRef: React.RefObject<InputState>;
@@ -150,7 +168,7 @@ type EditorProps = {
 };
 
 /** 글자와 커서를 그리고 키를 받는 부분. 옵션 메뉴가 열리면 빠지고 메뉴가 키를 받는다. */
-function Editor({ input, header, apply, update, inputRef, onSend, onClearAll, onMenu }: EditorProps) {
+function Editor({ input, header, notice, apply, update, inputRef, onSend, onClearAll, onMenu }: EditorProps) {
   const [, setTick] = useState(0);
 
   // 커서 깜빡임과 자동 넘김(밑줄 지우기)을 위해 자주 다시 그린다.
@@ -238,6 +256,14 @@ function Editor({ input, header, apply, update, inputRef, onSend, onClearAll, on
         </LcdBox>
       ) : cursorOn ? (
         <LcdBox x={MARGIN_X + caretAt.x} y={rowY(caretAt.line) + 1} w={nextChar === ' ' ? 3 : 1} h={7} />
+      ) : null}
+      {notice ? (
+        // 안내 문구: 본문 가운데 줄을 반전해 잠깐 띄운다
+        <LcdBox x={0} y={lineTop(Math.floor(BODY_LINES / 2))} w={LCD_COLS} h={LINE_H - 1}>
+          <LcdText x={Math.round((LCD_COLS - textWidth(notice)) / 2)} y={0} inverse>
+            {notice}
+          </LcdText>
+        </LcdBox>
       ) : null}
       <SoftKeys left="옵션" right={empty ? '뒤로' : '지우기'} />
     </>
