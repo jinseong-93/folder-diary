@@ -82,7 +82,54 @@ for x0, x1 in ((39, 42), (53, 56)):  # 5번 키 숫자 양옆 잡티
         for x in range(x0, x1 + 1):
             if px[x, y] != OUT:
                 px[x, y] = KEY_FACE
+# 8번 키 아래에만 있는 어두운 띠(원본 그림의 그림자 얼룩)를 몸체 색으로
+BODY = px[10, 153]  # 숫자 키 사이 몸체 색
+for y in (164, 165):
+    for x in range(37, 59):
+        if 80 <= sum(px[x, y]) / 3 < 185:
+            px[x, y] = BODY
 flood_bg()
+
+# ── 3-1) 숫자 다시 찍기 ─────────────────────────────────
+# 뽑은 그림의 숫자는 8이 위가 트여 "ㅂ"처럼, *가 "+"처럼 보이고, 가운데 열은 숫자가 가운데라 키 글자 자리가 좁았다.
+# 원래 숫자를 지우고, 같은 굵기(획 1도트, 4×5)의 숫자를 모든 키의 같은 자리(키 안쪽 왼쪽 끝 + 4도트)에 찍는다.
+KEY_COLS = [(14, 34), (39, 59), (63, 83)]  # 숫자 키 안쪽(외곽선 안) 가로 범위
+KEY_ROWS = [(132, 140), (144, 151), (155, 162), (166, 174)]  # 세로 범위
+KEY_DIGITS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]]
+GLYPHS = {
+    "1": ["..#.", ".##.", "..#.", "..#.", ".###"],
+    "2": ["###.", "...#", ".##.", "#...", "####"],
+    "3": ["###.", "...#", ".##.", "...#", "###."],
+    "4": ["#..#", "#..#", "####", "...#", "...#"],
+    "5": ["####", "#...", "###.", "...#", "###."],
+    "6": [".##.", "#...", "###.", "#..#", ".##."],
+    "7": ["####", "...#", "..#.", ".#..", ".#.."],
+    "8": [".##.", "#..#", ".##.", "#..#", ".##."],
+    "9": [".##.", "#..#", ".###", "...#", ".##."],
+    "0": [".##.", "#..#", "#..#", "#..#", ".##."],
+    "*": ["#.#.#", ".###.", "#####", ".###.", "#.#.#"],
+    "#": [".#.#.", "#####", ".#.#.", "#####", ".#.#."],
+}
+DIGIT_DX = 4
+lum = lambda c: sum(c) / 3
+for r, (y0, y1) in enumerate(KEY_ROWS):
+    for c, (x0, x1) in enumerate(KEY_COLS):
+        # 지우기: 키 바탕(양쪽 끝 2도트 테두리 빛·그림자는 남김)을 줄마다 한 색으로 다시 칠한다.
+        # 밝은 색(가운데 열 키의 바탕)이 있으면 그 색으로 — 모든 키가 같은 밝은 바탕이 되어 숫자·글자가 잘 보인다.
+        # 밝은 색이 없는 줄(아래 그림자 줄)은 그 줄에서 가장 흔한 색.
+        for y in range(y0 + 1, y1):
+            row = [px[x, y] for x in range(x0 + 2, x1 - 1)]
+            bright = Counter(c for c in row if lum(c) >= 205).most_common(1)
+            face = bright[0][0] if bright else Counter(row).most_common(1)[0][0]
+            for x in range(x0 + 2, x1 - 1):
+                px[x, y] = face
+        # 찍기: 키 세로 가운데에 5줄
+        g = GLYPHS[KEY_DIGITS[r][c]]
+        top = y0 + (y1 - y0 + 1 - len(g)) // 2
+        for yy, line in enumerate(g):
+            for xx, v in enumerate(line):
+                if v == "#":
+                    px[x0 + DIGIT_DX + xx, top + yy] = OUT
 
 # ── 4) 세로 줄이기와 자르기 ──────────────────────────────
 # 위 줄과 완전히 같은 줄만 뺀다: 덮개 위쪽(22), 액정 안(45), 액정 테두리 아래(71), 방향키와 숫자 키 사이(130)
@@ -111,9 +158,7 @@ out.resize((out.width * 8, out.height * 8), Image.NEAREST).save(ROOT / "design/p
 
 # ── 5) 좌표 ──────────────────────────────────────────────
 # 키 안쪽(외곽선 안) 사각형. 외곽선으로 둘러싸인 영역을 찾아 잰 값이고, 외곽선이 끊긴 키는 같은 줄·열 키에 맞췄다.
-COLS = [(14, 34), (39, 59), (63, 83)]
-ROWS = [(132, 140), (144, 151), (155, 162), (166, 174)]
-LABELS = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["*", "0", "#"]]
+COLS, ROWS, LABELS = KEY_COLS, KEY_ROWS, KEY_DIGITS
 FUNC = {
     "softLeft": (14, 105, 31, 112),
     "softRight": (66, 105, 83, 112),
@@ -152,15 +197,16 @@ for r, (y0, y1) in enumerate(ROWS):
         kid = LABELS[r][c]
         # 키 사이 틈(가로 4도트, 세로 2~3도트)의 가운데까지 터치
         keys.append({"id": kid, "visual": rect(x0, y0, x1, y1, (1, 1, 1, 1)), "touch": rect(x0, y0, x1, y1, (3 if c == 0 else 2, 2, 3 if c == 2 else 2, 2))})
-        # 숫자 그림 자리: 키 테두리 안쪽의 가장 어두운 도트(숫자 획).
-        # 숫자는 키의 왼쪽 60% 안에 있다 (오른쪽 끝 둥근 모서리의 외곽선을 잡지 않게)
-        dark = [(x, y) for y in range(y0 + 1, y1) for x in range(x0 + 2, x0 + int((x1 - x0) * 0.6)) if sum(px[x, y]) / 3 < 80]
+        # 숫자 그림 자리: 3-1)에서 찍은 숫자 도트
+        g = GLYPHS[kid]
+        top = y0 + (y1 - y0 + 1 - len(g)) // 2
+        dark = [(x0 + DIGIT_DX + xx, top + yy) for yy, line in enumerate(g) for xx, v in enumerate(line) if v == "#"]
         digit_dots[kid] = dark
         dxs, dys = [p[0] for p in dark], [p[1] for p in dark]
         digit_box[kid] = rect(min(dxs), min(dys), max(dxs), max(dys))
-# 글자 자리: 같은 열의 키는 글자 시작을 맞춘다 (그 열에서 가장 오른쪽 숫자 끝 + 2도트 띄움 ~ 키 안쪽 끝 1도트 전)
+# 글자 자리: 같은 열의 키는 글자 시작을 맞춘다 (그 열에서 가장 오른쪽 숫자 끝 + 1도트 띄움 ~ 키 안쪽 끝 1도트 전)
 for c, (x0, x1) in enumerate(COLS):
-    start = max(max(p[0] for p in digit_dots[LABELS[r][c]]) for r in range(4)) + 3
+    start = max(max(p[0] for p in digit_dots[LABELS[r][c]]) for r in range(4)) + 2
     for r, (y0, y1) in enumerate(ROWS):
         label_box[LABELS[r][c]] = rect(start, y0 + 1, x1 - 1, y1 - 1)
 
