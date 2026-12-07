@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ArrivalWatcher from './src/arrival/ArrivalWatcher';
 import { DevContext } from './src/dev';
 import { keyFeedback } from './src/feedback';
 import { FONT_FAMILY } from './src/lcd/Lcd';
@@ -35,7 +36,9 @@ export default function App() {
           onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
           onKeyLong={(key) => dispatchRef.current?.({ key, type: 'long' })}
         >
-          <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch} />
+          <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch}>
+            <ArrivalWatcher />
+          </Navigator>
         </Phone>
         <StatusBar style="dark" />
       </DevContext.Provider>

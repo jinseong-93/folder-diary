@@ -8,16 +8,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const isWeb = Platform.OS === 'web';
 
-if (!isWeb) {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
-}
+// 알림 표시 방식은 앱 전체에서 하나(src/arrival/notify.ts)만 정한다. 앱이 켜져 있으면 배너가 뜨지 않으니 앱을 닫고 시험한다.
 
 const keyBeep = createAudioPlayer(require('../../assets/sounds/key-beep.wav'));
 

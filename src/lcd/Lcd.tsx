@@ -102,12 +102,12 @@ export function SoftKeys({ left, center, right }: { left?: string; center?: stri
   );
 }
 
-/** 1비트 스프라이트를 칸 좌표 (x, y)에 그린다 */
-export function LcdSprite({ sprite, x, y }: { sprite: Sprite; x: number; y: number }) {
+/** 1비트 스프라이트를 칸 좌표 (x, y)에 그린다. scale은 정수배(도트 하나를 scale×scale칸으로). */
+export function LcdSprite({ sprite, x, y, scale = 1, inverse }: { sprite: Sprite; x: number; y: number; scale?: number; inverse?: boolean }) {
   return (
     <>
       {sprite.runs.map(([rx, ry, len], i) => (
-        <LcdBox key={i} x={x + rx} y={y + ry} w={len} h={1} />
+        <LcdBox key={i} x={x + rx * scale} y={y + ry * scale} w={len * scale} h={scale} color={inverse ? LCD_INK_INVERSE : LCD_INK} />
       ))}
     </>
   );

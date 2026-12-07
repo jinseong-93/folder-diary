@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
 const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
 const sendDone = createAudioPlayer(require('../assets/sounds/send-done.wav'));
+const receive = createAudioPlayer(require('../assets/sounds/receive.wav'));
 
 let audioReady = false;
 function ensureAudioMode() {
@@ -62,4 +63,13 @@ export function sendDoneFeedback() {
 export function heavyFeedback() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   play(keyBeep);
+}
+
+/** 미래 문자 도착: 이 앱에서 가장 강한 연출. 수신음 + 세 번 끊어 울리는 진동 */
+export function receiveFeedback() {
+  play(receive);
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  for (const ms of [350, 700]) {
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), ms);
+  }
 }

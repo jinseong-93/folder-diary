@@ -1,8 +1,10 @@
-// 전송 연출: 덮개가 닫히고 → 편지봉투가 점 단위로 날아가고 → "전송되었습니다". 그동안 문자를 저장한다.
+// 전송 연출: 덮개가 닫히고 → 편지봉투가 점 단위로 날아가고 → "전송되었습니다". 그동안 문자를 저장하고 도착 알림을 예약한다.
 import { useEffect, useRef, useState } from 'react';
-import { saveMessage } from '../data/messages';
+import { scheduleArrival } from '../arrival/notify';
+import { fullDate } from '../data/dates';
+import { addLetter } from '../data/store';
 import { sendDoneFeedback } from '../feedback';
-import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, lineTop, LINE_COUNT } from '../lcd/Lcd';
+import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, LINE_H, lineTop, LINE_COUNT } from '../lcd/Lcd';
 import { ENVELOPE } from '../lcd/sprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
 import { textWidth } from '../text/measure';
@@ -27,17 +29,20 @@ const centered = (s: string) => Math.round((LCD_COLS - textWidth(s)) / 2);
 export default function Sending() {
   const nav = useNav();
   const text = String(nav.route.params?.text ?? '');
+  const arriveAt = String(nav.route.params?.arriveAt ?? '');
   const [t, setT] = useState(0);
   const [saved, setSaved] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const doneRef = useRef(false);
 
   useEffect(() => {
-    saveMessage(text).then(() => setSaved(true));
+    addLetter(text, new Date(arriveAt))
+      .then(scheduleArrival)
+      .finally(() => setSaved(true));
     const start = Date.now();
     const id = setInterval(() => setT(Date.now() - start), TICK_MS);
     return () => clearInterval(id);
-  }, [text]);
+  }, [text, arriveAt]);
 
   const done = saved && (t >= FLY_UNTIL || skipped);
 
@@ -59,10 +64,17 @@ export default function Sending() {
   });
 
   if (done) {
+    const when = `${fullDate(arriveAt)} 도착`;
+    const y = lineTop(Math.floor((LINE_COUNT - 1) / 2));
     return (
-      <LcdText x={centered('전송되었습니다')} y={lineTop(Math.floor((LINE_COUNT - 1) / 2))}>
-        전송되었습니다
-      </LcdText>
+      <>
+        <LcdText x={centered('전송되었습니다')} y={y}>
+          전송되었습니다
+        </LcdText>
+        <LcdText x={centered(when)} y={y + LINE_H}>
+          {when}
+        </LcdText>
+      </>
     );
   }
 

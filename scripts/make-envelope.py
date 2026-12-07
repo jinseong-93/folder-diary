@@ -49,7 +49,39 @@ X.....XXX.....X
 XXXXXXXXXXXXXXX
 """
 
+# 3) 목록용 작은 아이콘 (글자 높이 7칸 안). 안 읽은 문자 = 닫힌 봉투, 읽은 문자 = 열린 봉투, 도착 전 = 자물쇠
+UNREAD = """
+.......
+XXXXXXX
+XX...XX
+X.X.X.X
+X..X..X
+X.....X
+XXXXXXX
+"""
+
+READ = """
+...X...
+..X.X..
+.X...X.
+XXXXXXX
+X.....X
+X.....X
+XXXXXXX
+"""
+
+LOCK = """
+..XXX..
+.X...X.
+.X...X.
+XXXXXXX
+XXX.XXX
+XXX.XXX
+XXXXXXX
+"""
+
 FRAMES = {"open": OPEN, "closed": CLOSED}
+ICONS = {"unread": UNREAD, "read": READ, "lock": LOCK}
 
 
 def parse(art):
@@ -75,10 +107,11 @@ def runs(rows):
 
 
 data = {}
+icons = {}
 preview = []
-for name, art in FRAMES.items():
+for name, art in list(FRAMES.items()) + list(ICONS.items()):
     rows = parse(art)
-    data[name] = {"w": len(rows[0]), "h": len(rows), "runs": runs(rows)}
+    (data if name in FRAMES else icons)[name] = {"w": len(rows[0]), "h": len(rows), "runs": runs(rows)}
     im = Image.new("RGB", (len(rows[0]) + 2, len(rows) + 2), LCD)
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
@@ -101,6 +134,8 @@ ts = [
     "",
     "export const ENVELOPE: Record<'open' | 'closed', Sprite> = " + json.dumps(data) + ";",
     "",
+    "export const ICON: Record<'unread' | 'read' | 'lock', Sprite> = " + json.dumps(icons) + ";",
+    "",
 ]
 (ROOT / "src/lcd/sprites.generated.ts").write_text("\n".join(ts), encoding="utf-8")
-print({k: (v["w"], v["h"], len(v["runs"])) for k, v in data.items()})
+print({k: (v["w"], v["h"], len(v["runs"])) for k, v in {**data, **icons}.items()})

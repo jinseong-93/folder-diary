@@ -92,3 +92,18 @@ export function caretOnLine(caret: Caret[], from: number, dLine: number): number
   });
   return best;
 }
+
+/** 한 줄 폭에 맞게 자르고 넘치면 ‥ 를 붙인다 (목록 한 줄 미리보기) */
+export function clipText(text: string, width: number) {
+  if (textWidth(text) <= width) return text;
+  const dots = charWidth('‥') ?? 8;
+  let out = '';
+  let w = 0;
+  for (const ch of text) {
+    const cw = charWidth(ch) ?? 8;
+    if (w + cw + dots > width) break;
+    out += ch;
+    w += cw;
+  }
+  return out + '‥';
+}
