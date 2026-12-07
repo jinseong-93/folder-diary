@@ -5,6 +5,7 @@ import Compose from './Compose';
 import Diary from './Diary';
 import DiaryEntryView from './DiaryEntryView';
 import Help from './Help';
+import Idle from './Idle';
 import Inbox from './Inbox';
 import LetterView from './LetterView';
 import LockedView from './LockedView';
@@ -13,6 +14,7 @@ import Outbox from './Outbox';
 import Sending from './Sending';
 
 export const SCREENS: Record<string, ComponentType> = {
+  idle: Idle,
   menu: MainMenu,
   compose: Compose,
   sending: Sending,
@@ -26,4 +28,4 @@ export const SCREENS: Record<string, ComponentType> = {
   help: Help,
 };
 
-export const ROOT_SCREEN = 'menu';
+export const ROOT_SCREEN = 'idle';

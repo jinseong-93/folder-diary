@@ -19,10 +19,12 @@ const OUT = path.join(__dirname, '..', 'docs', 'qa', 'key-latency.md');
     .listen(0);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  // 앱이 뜨기 전에 처음 실행 안내(사용법 자동 표시, 개통 안내 문자)를 이미 본 것으로 해 둔다 (키가 그 화면에 먹히지 않게)
+  await page.addInitScript(() => {
+    localStorage.setItem('help.seen.v1', '1');
+    localStorage.setItem('welcome.v1', '1');
+  });
   await page.goto(`http://localhost:${server.address().port}/`);
-  // 처음 문자 쓰기 때 뜨는 사용법을 이미 본 것으로 해 둔다 (키가 사용법 화면에 먹히지 않게)
-  await page.evaluate(() => localStorage.setItem('help.seen.v1', '1'));
-  await page.reload();
   await page.waitForSelector('[data-testid="phone"]');
   await page.evaluate(() => document.fonts.ready);
   const press = (id) =>
@@ -31,6 +33,8 @@ const OUT = path.join(__dirname, '..', 'docs', 'qa', 'key-latency.md');
       el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     }, id);
+  await press('softLeft'); // 대기화면 → 메뉴
+  await page.waitForTimeout(100);
   await press('1'); // 메뉴 1 → 문자 쓰기
   await page.waitForTimeout(300);
 

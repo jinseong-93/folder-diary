@@ -42,8 +42,8 @@ export default function Inbox() {
       right={unread ? `새 ${unread}` : `${list.length}통`}
       items={list.map((l, i) => ({
         icon: l.read ? ICON.read : ICON.unread,
-        // 보낸 날(월.일) 뒤에 내용 앞부분
-        label: clipText(`${fullDate(l.createdAt).slice(5)} ${l.text}`, TEXT_WIDTH - numberWidth(i + 1) - ICON_GAP),
+        // 보낸 날(월.일, 개통 안내는 '안내') 뒤에 내용 앞부분
+        label: clipText(`${l.from === 'guide' ? '안내' : fullDate(l.createdAt).slice(5)} ${l.text}`, TEXT_WIDTH - numberWidth(i + 1) - ICON_GAP),
         onSelect: () => nav.push('letter', { id: l.id }),
       }))}
     />

@@ -4,6 +4,8 @@ import {
   addLetter,
   arrivedLetters,
   deleteLetter,
+  ensureWelcome,
+  WELCOME_TEXTS,
   letterText,
   loadDiary,
   loadLetters,
@@ -13,6 +15,7 @@ import {
   resetForTest,
   unannounced,
 } from '../store';
+import { textBytes } from '../../text/measure';
 
 // jest.mock은 파일 맨 위로 끌어올려지므로 import 대신 require로 불러야 한다.
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -70,6 +73,19 @@ describe('data_save_load', () => {
   test('저장소 내용이 깨져 있으면 빈 목록', async () => {
     await AsyncStorage.setItem('letters.v1', '{깨짐');
     expect(await loadLetters()).toEqual([]);
+  });
+});
+
+describe('data_save_load 개통 안내', () => {
+  test('처음 한 번만 두 통, 80바이트 안, 첫 통이 맨 위', async () => {
+    expect(await ensureWelcome(sent)).toBe(true);
+    expect(await ensureWelcome(sent)).toBe(false);
+    const later = new Date(sent.getTime() + 60000);
+    const inbox = arrivedLetters(await loadLetters(), later);
+    expect(inbox.map((l) => l.text)).toEqual(WELCOME_TEXTS);
+    expect(inbox.every((l) => l.from === 'guide' && !l.read)).toBe(true);
+    for (const t of WELCOME_TEXTS) expect(textBytes(t)).toBeLessThanOrEqual(80);
+    expect(arrivedLetters(await loadLetters(), sent)).toHaveLength(0);
   });
 });
 

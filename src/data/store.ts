@@ -14,9 +14,13 @@ export type Letter = {
   read: boolean;
   /** 도착을 "새 메시지" 화면으로 알렸는지 */
   announced: boolean;
+  /** 'guide'면 앱이 보낸 개통 안내 문자 (보낸 사람이 과거의 내가 아님) */
+  from?: 'guide';
 };
 
 const DIARY_KEY = 'diary.v1';
+/** 개통 안내 문자를 넣었는지 */
+export const WELCOME_KEY = 'welcome.v1';
 const LETTERS_KEY = 'letters.v1';
 /** 0단계(최소 저장)의 보낸 문자. 도착일 없이 쓴 글이라 일기로 옮긴다 */
 const LEGACY_KEY = 'messages.v0';
@@ -119,4 +123,35 @@ export function arrivedLetters(list: Letter[], now: Date) {
 /** 도착했지만 아직 "새 메시지"로 알리지 않은 문자 */
 export function unannounced(list: Letter[], now: Date) {
   return arrivedLetters(list, now).filter((l) => !l.announced && !l.read);
+}
+
+/** 개통 안내 문자. 당시 개통 문자처럼 80바이트 문자 두 통 */
+export const WELCOME_TEXTS = [
+  '개통을 축하합니다! 미래의 나에게 문자를 보내면 정한 날 아침에 도착해요^^',
+  '오늘 하루를 한 통에 담아 내일의 나에게 보내 보세요. 메뉴 1번 문자 쓰기',
+];
+/** 처음 켠 뒤 안내 문자가 도착하기까지 (대기화면을 잠깐 보여 준 뒤 "새 메시지"가 오게) */
+export const WELCOME_DELAY_MS = 2000;
+
+/** 처음 실행이면 개통 안내 문자를 넣는다. 한 번만. */
+export async function ensureWelcome(now = new Date()) {
+  await migrate();
+  return serial(async () => {
+    if (await AsyncStorage.getItem(WELCOME_KEY)) return false;
+    const at = now.getTime() + WELCOME_DELAY_MS;
+    // 첫 통이 목록 맨 위에 오도록 도착 시각을 1ms 늦춘다 (받은문자함은 최근 도착순)
+    const letters: Letter[] = WELCOME_TEXTS.map((text, i) => ({
+      id: `welcome-${i + 1}`,
+      text,
+      createdAt: now.toISOString(),
+      arriveAt: new Date(at + WELCOME_TEXTS.length - 1 - i).toISOString(),
+      read: false,
+      announced: false,
+      from: 'guide',
+    }));
+    const list = await readList<Letter>(LETTERS_KEY);
+    await AsyncStorage.setItem(LETTERS_KEY, JSON.stringify([...letters, ...list]));
+    await AsyncStorage.setItem(WELCOME_KEY, '1');
+    return true;
+  });
 }

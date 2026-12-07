@@ -1,7 +1,7 @@
 // 도착 지켜보기: 앱을 열 때, 앱이 다시 앞으로 올 때, 켜 둔 동안 몇 초마다 도착한 문자를 찾아 "새 메시지" 화면을 띄운다.
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { loadLetters, markAnnounced, unannounced } from '../data/store';
+import { ensureWelcome, loadLetters, markAnnounced, unannounced, WELCOME_DELAY_MS } from '../data/store';
 import { receiveFeedback } from '../feedback';
 import { useNav } from '../nav/Navigator';
 import { onArrivalNotice } from './notify';
@@ -32,7 +32,14 @@ export default function ArrivalWatcher() {
         busy = false;
       }
     };
-    check();
+    // 처음 실행이면 개통 안내 문자를 넣고, 도착 시각에 맞춰 한 번 더 본다
+    let welcomeTimer: ReturnType<typeof setTimeout> | undefined;
+    ensureWelcome()
+      .then((added) => {
+        if (added) welcomeTimer = setTimeout(check, WELCOME_DELAY_MS + 100);
+      })
+      .catch(() => {})
+      .finally(check);
     const id = setInterval(check, CHECK_EVERY_MS);
     const app = AppState.addEventListener('change', (s) => {
       if (s === 'active') check();
@@ -40,6 +47,7 @@ export default function ArrivalWatcher() {
     const off = onArrivalNotice(check);
     return () => {
       clearInterval(id);
+      clearTimeout(welcomeTimer);
       app.remove();
       off();
     };

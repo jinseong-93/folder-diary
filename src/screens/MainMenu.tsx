@@ -1,4 +1,4 @@
-// 처음 화면(메뉴): 문자 쓰기, 받은·보낸문자함, 일기장, 사용법. 안 읽은 문자가 있으면 받은문자함 옆에 표시.
+// 메뉴(대기화면에서 메뉴 키로): 문자 쓰기, 받은·보낸문자함, 일기장, 사용법. 안 읽은 문자가 있으면 받은문자함 옆에 표시.
 import { useContext, useState } from 'react';
 import { arrivedLetters, loadLetters } from '../data/store';
 import { DevContext } from '../dev';
@@ -17,7 +17,6 @@ export default function MainMenu() {
   return (
     <NumberMenu
       title="메뉴"
-      back={false}
       items={[
         { label: '문자 쓰기', onSelect: () => nav.push('compose') },
         { label: unread ? `받은문자함 새${unread}` : '받은문자함', onSelect: () => nav.push('inbox') },

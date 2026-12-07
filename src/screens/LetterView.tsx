@@ -33,7 +33,7 @@ export default function LetterView() {
   }
   return (
     <TextPage
-      title={`${fullDate(letter.createdAt)}의 나`}
+      title={letter.from === 'guide' ? '개통 안내' : `${fullDate(letter.createdAt)}의 나`}
       lines={wrapText(text, TEXT_WIDTH)}
       actions={[
         {
