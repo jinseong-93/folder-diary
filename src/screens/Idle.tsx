@@ -38,13 +38,13 @@ export function batteryBars(level: number) {
 export default function Idle() {
   const nav = useNav();
   const battery = useBattery();
-  const [now, setNow] = useState(() => new Date());
+  const [{ now, tick }, setClock] = useState(() => ({ now: new Date(), tick: 0 }));
   const [counts, setCounts] = useState({ unread: 0, pending: 0 });
 
   // 시계와 콜론 깜빡임을 위해 0.5초마다 다시 그린다. 다른 화면 아래 숨어 있을 때는 멈춘다(글자 입력 반응을 늦추지 않게).
   useEffect(() => {
     if (!nav.focused) return;
-    const id = setInterval(() => setNow(new Date()), 500);
+    const id = setInterval(() => setClock((c) => ({ now: new Date(), tick: c.tick + 1 })), 500);
     return () => clearInterval(id);
   }, [nav.focused]);
 
@@ -84,7 +84,8 @@ export default function Idle() {
   const ampm = h < 12 ? '오전' : '오후';
   const hh = String(h12);
   const mm = String(now.getMinutes()).padStart(2, '0');
-  const colonOn = now.getMilliseconds() < 500;
+  // 다시 그릴 때마다 켜고 끈다 (0.5초 켜짐, 0.5초 꺼짐)
+  const colonOn = tick % 2 === 0;
 
   // 오전/오후 + 시계를 한 덩어리로 가운데에 놓는다
   const digitsW = (n: number) => n * DIGIT_W + (n - 1) * DIGIT_GAP;
@@ -98,7 +99,7 @@ export default function Idle() {
 
   const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAY[now.getDay()]}요일`;
   const line = counts.unread ? `새 메시지 ${counts.unread}건` : greeting(h);
-  const lineX = Math.round((LCD_COLS - textWidth(line) - (counts.unread ? 9 : 0)) / 2);
+  const lineX = Math.round((LCD_COLS - textWidth(line) - (counts.unread ? 10 : 0)) / 2);
 
   return (
     <>
@@ -125,7 +126,7 @@ export default function Idle() {
         {date}
       </LcdText>
       {counts.unread ? <LcdSprite sprite={ICON.unread} x={lineX} y={GREET_Y + 1} /> : null}
-      <LcdText x={lineX + (counts.unread ? 9 : 0)} y={GREET_Y}>
+      <LcdText x={lineX + (counts.unread ? 10 : 0)} y={GREET_Y}>
         {line}
       </LcdText>
       <SoftKeys left="메뉴" right="문자함" />
