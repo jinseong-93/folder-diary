@@ -70,7 +70,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 
 바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다.
 
-- `npm test` — input_*, data_save_load (jest). P0만은 `npm run test:p0`
+- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates (jest). P0만은 `npm run test:p0`
 - `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
 - `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
 - `npm run build:web && npm run check:spam` — input_spam_no_freeze
@@ -81,7 +81,8 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | P0 | `input_byte_limit_80` | 80바이트에서 입력이 막히고 카운터가 정확하다 |
 | P0 | `input_bot_sentence` | 입력 봇이 사용자가 누를 수 있는 키만 눌러 정해 둔 문장을 입력한다. 결과 문장과 누른 횟수를 기록한다 |
 | P0 | `data_save_load` | 일기·문자가 저장되고 다시 열어도 그대로다 |
-| P0 | `message_locked_until_arrival` | 도착일 전에는 내용을 열 수 없다 (**미구현**, 1-9에서) |
+| P0 | `message_locked_until_arrival` | 도착일 전에는 내용을 열 수 없다 |
+| P0 | `arrival_dates` | 도착일이 그날 아침 9시이고 달 끝·윤년·해 넘김·서머타임에서 맞다 (다른 시간대: `TZ=America/New_York npx jest dates`) |
 | P1 | `render_integer_scale` | 폰 이미지가 정수배로만 확대되고 보간이 없다 |
 | P1 | `render_lcd_no_overflow` | 액정 글자가 액정 밖으로 넘치지 않는다 (글자 크기 2단계 모두) |
 | P1 | `render_palette_only` | 화면에 디자인 스펙 밖의 색이 없다 |

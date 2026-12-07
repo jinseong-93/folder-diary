@@ -9,8 +9,8 @@ import type { Sprite } from './sprites.generated';
 /** icon: 번호와 글 사이에 그리는 작은 그림(봉투, 자물쇠). 폭 ICON_GAP 안 */
 export type MenuItem = { label: string; onSelect: () => void; icon?: Sprite };
 
-/** 아이콘 자리 폭 (아이콘 7칸 + 띄움 2칸) */
-export const ICON_GAP = 9;
+/** 아이콘 자리 폭 (앞 띄움 1칸 + 아이콘 7칸 + 뒤 띄움 3칸) */
+export const ICON_GAP = 11;
 /** n번 항목의 번호("1.")가 차지하는 폭 */
 export const numberWidth = (n: number) => textWidth(`${n}.`);
 
@@ -81,7 +81,7 @@ export default function NumberMenu({ title, right, items, back = true, onBack, o
             </LcdText>
             {item.icon ? (
               <>
-                <LcdSprite sprite={item.icon} x={MARGIN_X + nx} y={1} inverse={selected} />
+                <LcdSprite sprite={item.icon} x={MARGIN_X + nx + 1} y={1} inverse={selected} />
                 <LcdText x={MARGIN_X + nx + ICON_GAP} y={0} inverse={selected}>
                   {item.label}
                 </LcdText>

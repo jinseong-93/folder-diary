@@ -1,4 +1,4 @@
-// 받은문자함: 도착한 미래 문자를 최근 도착순으로. 안 읽은 문자는 닫힌 봉투, 읽은 문자는 열린 봉투.
+// 받은문자함: 도착한 미래 문자를 최근 도착순으로. 안 읽은 문자는 닫힌 봉투, 읽은 문자는 편지를 꺼낸 봉투.
 import { useState } from 'react';
 import { fullDate } from '../data/dates';
 import { arrivedLetters, loadLetters, type Letter } from '../data/store';

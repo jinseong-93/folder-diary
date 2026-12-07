@@ -1,5 +1,6 @@
 // 웹 빌드(dist/)를 띄워 아이폰 크기(390×844, 3배 밀도)로 스크린샷을 찍는다.
 // 사용: DPR=2 node scripts/shot.js <출력.png> [키 순서...]  (DPR 기본 3)  예) node scripts/shot.js out.png 4 1 2 call
+//   SEED='{"키":"값"}'로 시작 전에 localStorage(앱 저장소)를 채울 수 있다.
 //   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름.
 // 결과로 폰 위치(JSON)를 출력한다.
 const http = require('http');
@@ -30,7 +31,15 @@ function serve() {
   const page = await browser.newPage({ viewport: { width: Number(process.env.VW || 390), height: Number(process.env.VH || 844) }, deviceScaleFactor: Number(process.env.DPR || 3), hasTouch: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // 웹 브라우저는 사람이 화면을 누르기 전 진동을 막는다(앱의 문제 아님)
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('navigator.vibrate') && errors.push(m.text()));
+  if (process.env.SEED) {
+    await page.addInitScript((seed) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      for (const [k, v] of Object.entries(JSON.parse(seed))) localStorage.setItem(k, v);
+    }, process.env.SEED);
+  }
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('[data-testid="phone"]');
   await page.evaluate(() => document.fonts.ready);
