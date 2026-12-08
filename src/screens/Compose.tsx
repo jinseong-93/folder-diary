@@ -13,9 +13,11 @@ import {
   moveCursorTo,
   press,
   type InputKey,
+  insertText,
   type InputState,
   type Mode,
 } from '../input/cheonjiin';
+import { EMOTICONS } from '../input/symbols';
 import { BODY_LINES, LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import NumberMenu from '../lcd/NumberMenu';
 import { useKeys, useNav } from '../nav/Navigator';
@@ -23,8 +25,11 @@ import { ArrivalMenu, DateEntry } from './ArrivalPick';
 import { setKeyLabelMode } from '../phone/keyLabels';
 import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes, textWidth } from '../text/measure';
 
-const MODE_LABEL = { ko: '한', en: 'A', num: '1' } as const;
-const MODE_NAME = { ko: '한글', en: '영문', num: '숫자' } as const;
+const MODE_LABEL = { ko: '한', en: 'A', num: '1', sym: '★' } as const;
+const MODE_NAME = { ko: '한글', en: '영문', num: '숫자', sym: '기호' } as const;
+/** 렌더 밖(키·메뉴 선택)에서만 부르는 지금 시각 */
+const clockNow = () => Date.now();
+const NEXT_MODE: Record<Mode, Mode> = { ko: 'en', en: 'num', num: 'sym', sym: 'ko' };
 const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#', 'left', 'right']);
 
 export default function Compose() {
@@ -37,8 +42,8 @@ export default function Compose() {
     const text = nav.route.params?.text;
     return typeof text === 'string' ? { ...emptyInput(), before: text } : emptyInput();
   });
-  // edit: 글 쓰기, menu: 옵션, when: 도착일 고르기, date: 날짜 직접 지정
-  const [stage, setStage] = useState<'edit' | 'menu' | 'when' | 'date'>('edit');
+  // edit: 글 쓰기, menu: 옵션, emo: 이모티콘 고르기, when: 도착일 고르기, date: 날짜 직접 지정
+  const [stage, setStage] = useState<'edit' | 'menu' | 'emo' | 'when' | 'date'>('edit');
   const setMenuOpen = (open: boolean) => setStage(open ? 'menu' : 'edit');
   const [warn, setWarn] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,7 +68,11 @@ export default function Compose() {
 
   // 숫자 키 옆 글자를 지금 입력 모드에 맞춘다. 화면을 나가면 한글로 돌려 놓는다.
   // 날짜 직접 지정 중에는 숫자, 다른 화면이 위에 있으면 한글로.
-  useEffect(() => setKeyLabelMode(!nav.focused ? 'ko' : stage === 'date' ? 'num' : input.mode), [input.mode, stage, nav.focused]);
+  const labelMode = input.mode === 'sym' ? (`sym${input.symPage}` as const) : input.mode;
+  useEffect(
+    () => setKeyLabelMode(!nav.focused ? 'ko' : stage === 'date' ? 'num' : stage === 'edit' ? labelMode : 'ko'),
+    [labelMode, stage, nav.focused],
+  );
   useEffect(() => () => setKeyLabelMode('ko'), []);
 
   // 80바이트 경고: 바이트 표시가 세 번 깜빡인다.
@@ -81,7 +90,7 @@ export default function Compose() {
   }, [notice]);
 
   const apply = (key: InputKey) => {
-    const r = press(inputRef.current, key, Date.now());
+    const r = press(inputRef.current, key, clockNow());
     update(r.state);
     if (r.blocked) {
       warnFeedback();
@@ -113,6 +122,16 @@ export default function Compose() {
     apply('clear');
   };
 
+  const insert = (text: string) => {
+    const r = insertText(inputRef.current, text, clockNow());
+    update(r.state);
+    setStage('edit');
+    if (r.blocked) {
+      warnFeedback();
+      setWarn(6);
+    }
+  };
+
   const setMode = (mode: Mode) => update({ ...moveCursorTo(inputRef.current, cursorIndex(inputRef.current)), mode });
 
   const header = (
@@ -122,8 +141,14 @@ export default function Compose() {
   if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} />;
   if (stage === 'date') return <DateEntry onDone={sendAt} onBack={() => setStage('when')} />;
 
+  if (stage === 'emo') {
+    return (
+      <NumberMenu title="이모티콘" onBack={() => setStage('menu')} items={EMOTICONS.map((e) => ({ label: e, onSelect: () => insert(e) }))} />
+    );
+  }
+
   if (stage === 'menu') {
-    const nextMode: Mode = input.mode === 'ko' ? 'en' : input.mode === 'en' ? 'num' : 'ko';
+    const nextMode = NEXT_MODE[input.mode];
     const close = () => setMenuOpen(false);
     return (
       <NumberMenu
@@ -137,8 +162,9 @@ export default function Compose() {
         }}
         items={[
           { label: diary ? '저장' : '전송', onSelect: send },
+          { label: '이모티콘', onSelect: () => setStage('emo') },
           {
-            label: `${MODE_NAME[nextMode]}으로 입력`,
+            label: `${MODE_NAME[nextMode]}${nextMode === 'num' ? '로' : '으로'} 입력`,
             onSelect: () => {
               setMode(nextMode);
               close();

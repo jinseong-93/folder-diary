@@ -2,6 +2,7 @@
 # 결과: src/phone/keyLabels.generated.ts — [왼쪽 여백, 폭, 줄 위에서의 시작, 높이]
 # 실행: python3 scripts/gen-key-labels.py
 import json
+import re
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -12,6 +13,14 @@ cmap, glyf, hmtx = f.getBestCmap(), f["glyf"], f["hmtx"]
 BASELINE = 8  # 줄 높이 9픽셀일 때 기준선은 줄 위에서 8픽셀 아래
 
 STRINGS = list("ㅣㅡㄱㅋㄴㄹㄷㅌㅂㅍㅅㅎㅈㅊㅇㅁ") + ["ㄱㅋ", "ㄴㄹ", "ㄷㅌ", "ㅂㅍ", "ㅅㅎ", "ㅈㅊ", "ㅇㅁ"] + [".,?", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "@:/"]
+# 기호 모드: src/input/symbols.ts의 기호 표에서 글자를, 0 키에는 쪽 번호
+SYM = re.search(r"SYMBOL_PAGES[^=]*= \[(.*?)\n\];", (ROOT / "src/input/symbols.ts").read_text(encoding="utf-8"), re.S).group(1)
+PAGES = re.findall(r"\[(.*?)\]", SYM)
+for page in PAGES:
+    STRINGS += [m[1] for m in re.findall(r"(['\"])(.*?)\1", page)]
+STRINGS += [f"{i + 1}/{len(PAGES)}" for i in range(len(PAGES))]
+STRINGS = list(dict.fromkeys(STRINGS))
+
 out = {}
 for s in STRINGS:
     x = 0

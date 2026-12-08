@@ -5,6 +5,7 @@ import {
   EN_CYCLES,
   emptyInput,
   inputText,
+  MODES,
   press,
   STROKE_KEYS,
   VOWELS,
@@ -12,6 +13,7 @@ import {
   type InputState,
   type Mode,
 } from './cheonjiin';
+import { SYMBOL_PAGES } from './symbols';
 
 const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
@@ -22,9 +24,11 @@ const VOWEL_TO_STROKES: Record<string, string> = Object.fromEntries(Object.entri
 const CONS_TO_KEY: Record<string, { key: InputKey; times: number }> = {};
 for (const [key, chars] of Object.entries(CONSONANT_CYCLES)) chars.forEach((ch, i) => (CONS_TO_KEY[ch] = { key: key as InputKey, times: i + 1 }));
 const EN_TO_KEY: Record<string, { key: InputKey; times: number }> = {};
+const SYM_AT: Record<string, { page: number; key: InputKey }> = {};
+SYMBOL_PAGES.forEach((page, p) => page.forEach((ch, i) => (SYM_AT[ch] = { page: p, key: String(i + 1) as InputKey })));
 for (const [key, chars] of Object.entries(EN_CYCLES)) [...chars].forEach((ch, i) => (EN_TO_KEY[ch] = { key: key as InputKey, times: i + 1 }));
 
-type Unit = { mode: Mode; kind: 'c' | 'v' | 'en' | 'num' | 'space'; ch: string };
+type Unit = { mode: Mode; kind: 'c' | 'v' | 'en' | 'num' | 'sym' | 'space'; ch: string };
 
 function units(text: string): Unit[] {
   const out: Unit[] = [];
@@ -41,17 +45,17 @@ function units(text: string): Unit[] {
     else if (VOWEL_TO_STROKES[ch] && !'·‥'.includes(ch)) out.push({ mode: 'ko', kind: 'v', ch });
     else if (/[0-9]/.test(ch)) out.push({ mode: 'num', kind: 'num', ch });
     else if (EN_TO_KEY[ch]) out.push({ mode: 'en', kind: 'en', ch });
+    else if (SYM_AT[ch]) out.push({ mode: 'sym', kind: 'sym', ch });
     else throw new Error(`입력 봇이 칠 수 없는 글자: ${ch}`);
   }
   return out;
 }
 
-const MODES: Mode[] = ['ko', 'en', 'num'];
-
 /** 문장을 칠 키 순서. 같은 키를 이어서 새 글자로 칠 때는 → 로 넘긴다. */
 export function planKeys(text: string): InputKey[] {
   const keys: InputKey[] = [];
   let mode: Mode = 'ko';
+  let symPage = 0;
   let prev: { kind: string; key?: string } | null = null;
   for (const u of units(text)) {
     if (u.kind !== 'space' && u.mode !== mode) {
@@ -73,6 +77,14 @@ export function planKeys(text: string): InputKey[] {
       if (prev?.kind === 'v') keys.push('right');
       for (const s of VOWEL_TO_STROKES[u.ch]) keys.push(STROKE_TO_KEY[s]);
       prev = { kind: 'v' };
+    } else if (u.kind === 'sym') {
+      const { page, key } = SYM_AT[u.ch];
+      while (symPage !== page) {
+        keys.push('0');
+        symPage = (symPage + 1) % SYMBOL_PAGES.length;
+      }
+      keys.push(key);
+      prev = null;
     } else if (u.kind === 'num') {
       keys.push(u.ch as InputKey);
       prev = null;

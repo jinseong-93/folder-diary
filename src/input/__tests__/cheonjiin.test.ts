@@ -70,10 +70,11 @@ describe('input_cheonjiin_compose', () => {
     expect(t('4 1 2 5 clear')).toBe('');
   });
 
-  test('* 로 한 → 영 → 숫자 모드', () => {
+  test('* 로 한 → 영 → 숫자 → 기호 모드', () => {
     expect(t('* 4 4 3 3 5 5 5 right 5 5 5 6 6 6')).toBe('hello');
     expect(t('* * 1 2 3')).toBe('123');
-    expect(t('* * * 4 1 2')).toBe('가');
+    expect(t('* * * 1 2 0 1')).toBe('.,(');
+    expect(t('* * * * 4 1 2')).toBe('가');
   });
 
   test('보낼 때는 모음이 안 된 · 를 뺀다', () => {
@@ -124,6 +125,8 @@ const SENTENCES = [
   '훨씬 낫다',
   'ok 알겠어',
   'hello world',
+  '생일 축하해★',
+  '보고 싶다 ㅠ_ㅠ',
 ];
 
 describe('input_bot_sentence', () => {
@@ -225,5 +228,42 @@ describe('input_cheonjiin_compose: 커서 이동', () => {
     const full = moveCursorTo(run([...'가'.repeat(40)].map((_, i) => (i ? 'right 4 1 2' : '4 1 2')).join(' ')), 10);
     const r = press(full, '4', 99_999_999);
     expect(r.blocked).toBe(true);
+  });
+});
+
+describe('input_emoji_blocked 기호·이모티콘', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { EMOTICONS, SYMBOL_PAGES } = require('../symbols');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { insertText, emptyInput, inputText, press } = require('../cheonjiin');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isAllowedChar, textWidth } = require('../../text/measure');
+
+  test('기호 표와 이모티콘은 모두 입력할 수 있는 글자', () => {
+    for (const s of [...SYMBOL_PAGES.flat(), ...EMOTICONS]) for (const ch of s) expect([s, isAllowedChar(ch)]).toEqual([s, true]);
+    for (const page of SYMBOL_PAGES) expect(page).toHaveLength(9);
+  });
+
+  test('이모티콘은 목록 한 줄에 들어간다', () => {
+    for (const e of EMOTICONS) expect(textWidth(e)).toBeLessThan(80);
+  });
+
+  test('커서 자리에 넣고, 조합 중인 글자는 먼저 확정', () => {
+    let s = emptyInput();
+    for (const k of ['4', '1', '2']) s = press(s, k, 0).state; // 가
+    s = press(s, 'left', 0).state;
+    const r = insertText(s, '^_^', 10);
+    expect(r.blocked).toBe(false);
+    expect(inputText(r.state)).toBe('^_^가');
+  });
+
+  test('80바이트를 넘으면 막는다', () => {
+    const s = { ...emptyInput(), before: 'a'.repeat(79) };
+    expect(insertText(s, '★', 0).blocked).toBe(true);
+    expect(insertText(s, '!', 0).blocked).toBe(false);
+  });
+
+  test('요즘 이모지는 넣을 수 없다', () => {
+    expect(insertText(emptyInput(), '😀', 0).blocked).toBe(true);
   });
 });

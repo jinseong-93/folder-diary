@@ -1,8 +1,9 @@
 // 천지인 입력기: 키 입력을 자모 조각(토큰)으로 쌓고, 조각들을 한글로 조합해 보여 준다. 화면과 무관한 순수 로직.
 import { MAX_BYTES, textBytes } from '../text/measure';
+import { SYMBOL_PAGES } from './symbols';
 
 export type InputKey = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '0' | '*' | '#' | 'left' | 'right' | 'delete' | 'clear';
-export type Mode = 'ko' | 'en' | 'num';
+export type Mode = 'ko' | 'en' | 'num' | 'sym';
 
 /** 같은 키를 이 시간 안에 다시 누르면 글자가 바뀌고, 넘으면 다음 글자로 넘어간다 */
 export const AUTO_ADVANCE_MS = 1000;
@@ -24,6 +25,8 @@ export type InputState = {
   lastAt: number;
   /** 다음 키가 앞 글자를 바꾸지 않고 새 글자로 시작하는지 */
   sealed: boolean;
+  /** 기호 모드에서 보고 있는 기호 표 쪽 (0부터) */
+  symPage: number;
 };
 
 export type PressResult = {
@@ -101,7 +104,7 @@ export const DOUBLE_JONG: Record<string, string> = {
   ㅂㅅ: 'ㅄ',
 };
 
-export const emptyInput = (): InputState => ({ before: '', tokens: [], after: '', mode: 'ko', lastKey: null, lastAt: 0, sealed: true });
+export const emptyInput = (): InputState => ({ before: '', tokens: [], after: '', mode: 'ko', lastKey: null, lastAt: 0, sealed: true, symPage: 0 });
 
 const consChar = (t: ConsToken) => CONSONANT_CYCLES[t.key][t.idx];
 const vowelChar = (t: VowelToken) => VOWELS[t.strokes];
@@ -192,7 +195,17 @@ export function isCycling(state: InputState, now: number): boolean {
   return last.t === 'c' || (last.t === 'x' && last.key !== undefined);
 }
 
-const MODES: Mode[] = ['ko', 'en', 'num'];
+/** * 키를 누를 때마다 이 순서로 바뀐다 */
+export const MODES: Mode[] = ['ko', 'en', 'num', 'sym'];
+
+/** 기호·이모티콘처럼 글자 묶음을 커서 자리에 넣는다. 80바이트를 넘거나 쓸 수 없는 글자면 막는다. */
+export function insertText(state: InputState, text: string, now: number): PressResult {
+  const settled = moveCursorTo(state, cursorIndex(state));
+  const next = { ...settled, before: settled.before + text, lastKey: null, lastAt: now, sealed: true };
+  const bytes = textBytes(inputText(next));
+  if (bytes === undefined || bytes > MAX_BYTES) return { state: { ...settled, lastAt: now }, blocked: true };
+  return { state: next, blocked: false };
+}
 
 export function press(state: InputState, key: InputKey, now: number): PressResult {
   const sealed = state.sealed || state.lastKey !== key || now - state.lastAt >= AUTO_ADVANCE_MS;
@@ -228,6 +241,12 @@ export function press(state: InputState, key: InputKey, now: number): PressResul
   }
 
   if (state.mode === 'num') return accept([...tokens, { t: 'x', ch: key }], { sealed: true });
+
+  // 기호: 1~9는 지금 쪽의 기호, 0은 다음 쪽
+  if (state.mode === 'sym') {
+    if (key === '0') return { state: { ...base, symPage: (state.symPage + 1) % SYMBOL_PAGES.length, sealed: true }, blocked: false };
+    return accept([...tokens, { t: 'x', ch: SYMBOL_PAGES[state.symPage][Number(key) - 1] }], { sealed: true });
+  }
 
   if (state.mode === 'en') {
     const cycle = EN_CYCLES[key];
