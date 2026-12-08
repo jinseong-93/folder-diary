@@ -14,6 +14,12 @@ export function daysInMonth(y: number, m: number) {
   return new Date(y, m + 1, 0).getDate();
 }
 
+/** 달력 격자: 각 날이 놓이는 칸(col 0=일요일)과 주(row) */
+export function monthCells(y: number, m: number) {
+  const first = new Date(y, m, 1).getDay();
+  return Array.from({ length: daysInMonth(y, m) }, (_, i) => ({ day: i + 1, col: (first + i) % 7, row: Math.floor((first + i) / 7) }));
+}
+
 /** 몇 달 뒤 같은 날. 그 달에 없는 날이면 그 달 마지막 날(1월 31일 → 2월 28·29일). */
 function addMonths(y: number, m: number, d: number, months: number) {
   const total = y * 12 + m + months;

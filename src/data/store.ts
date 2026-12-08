@@ -1,7 +1,8 @@
 // 일기와 미래 문자 저장(기기 안). 0단계 보낸 문자는 처음 열 때 일기장으로 옮긴다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type DiaryEntry = { id: string; text: string; createdAt: string };
+/** createdAt: 쓴 시각(목록·달력의 날짜). updatedAt: 마지막으로 고친 시각 */
+export type DiaryEntry = { id: string; text: string; createdAt: string; updatedAt?: string };
 
 export type Letter = {
   id: string;
@@ -70,6 +71,41 @@ export async function loadDiary(): Promise<DiaryEntry[]> {
   await migrate();
   return sortNewest(await readList<DiaryEntry>(DIARY_KEY));
 }
+
+function updateDiary(change: (list: DiaryEntry[]) => DiaryEntry[]) {
+  return serial(async () => {
+    const next = sortNewest(change(await readList<DiaryEntry>(DIARY_KEY)));
+    await AsyncStorage.setItem(DIARY_KEY, JSON.stringify(next));
+    return next;
+  });
+}
+
+export async function addDiary(text: string, now = new Date()): Promise<DiaryEntry> {
+  await migrate();
+  const entry: DiaryEntry = { id: newId(now), text, createdAt: now.toISOString() };
+  await updateDiary((list) => [entry, ...list]);
+  return entry;
+}
+
+/** 고쳐도 쓴 날짜는 그대로 둔다 (달력에서 그날의 일기로 남게) */
+export async function editDiary(id: string, text: string, now = new Date()) {
+  await migrate();
+  return updateDiary((list) => list.map((e) => (e.id === id ? { ...e, text, updatedAt: now.toISOString() } : e)));
+}
+
+export async function deleteDiary(id: string) {
+  await migrate();
+  return updateDiary((list) => list.filter((e) => e.id !== id));
+}
+
+/** 기기 시간대의 날짜 열쇠: 2026-12-07 */
+export function dayKey(at: Date | string) {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 그날 쓴 일기 (최신순) */
+export const diaryOn = (list: DiaryEntry[], day: string) => list.filter((e) => dayKey(e.createdAt) === day);
 
 export async function loadLetters(): Promise<Letter[]> {
   await migrate();

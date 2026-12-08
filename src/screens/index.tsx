@@ -1,9 +1,12 @@
 // 화면 이름과 부품을 잇는 표. 새 화면은 여기에 더한다.
 import type { ComponentType } from 'react';
 import Arrival from './Arrival';
+import Calendar from './Calendar';
 import Compose from './Compose';
 import Diary from './Diary';
 import DiaryEntryView from './DiaryEntryView';
+import DiaryList from './DiaryList';
+import DiarySaved from './DiarySaved';
 import Help from './Help';
 import Idle from './Idle';
 import Inbox from './Inbox';
@@ -23,7 +26,10 @@ export const SCREENS: Record<string, ComponentType> = {
   outbox: Outbox,
   locked: LockedView,
   diary: Diary,
+  diaryList: DiaryList,
   diaryEntry: DiaryEntryView,
+  diarySaved: DiarySaved,
+  calendar: Calendar,
   arrival: Arrival,
   help: Help,
 };

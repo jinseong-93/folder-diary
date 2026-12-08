@@ -1,4 +1,4 @@
-// 문자 쓰기: 천지인으로 입력하고, 방향키로 커서를 옮기고, 통화 키·OK로 도착일을 골라 미래의 나에게 보낸다. 왼쪽 소프트키는 옵션 메뉴.
+// 글 쓰기(문자·일기 공용): 천지인으로 입력하고 방향키로 커서를 옮긴다. 통화 키·OK로 문자는 도착일을 골라 보내고, 일기는 저장한다. 왼쪽 소프트키는 옵션 메뉴.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { HELP_SEEN_KEY } from '../data/flags';
@@ -29,7 +29,14 @@ const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*
 
 export default function Compose() {
   const nav = useNav();
-  const [input, setInput] = useState<InputState>(emptyInput);
+  // kind: 'letter'(미래 문자, 기본) | 'diary'(일기). 일기 고치기는 id와 원래 글(text)을 받는다
+  const diary = nav.route.params?.kind === 'diary';
+  const editId = nav.route.params?.id as string | undefined;
+  const title = !diary ? '문자 쓰기' : editId ? '일기 고치기' : '일기 쓰기';
+  const [input, setInput] = useState<InputState>(() => {
+    const text = nav.route.params?.text;
+    return typeof text === 'string' ? { ...emptyInput(), before: text } : emptyInput();
+  });
   // edit: 글 쓰기, menu: 옵션, when: 도착일 고르기, date: 날짜 직접 지정
   const [stage, setStage] = useState<'edit' | 'menu' | 'when' | 'date'>('edit');
   const setMenuOpen = (open: boolean) => setStage(open ? 'menu' : 'edit');
@@ -88,10 +95,11 @@ export default function Compose() {
       // 경고음만 내면 눌러도 아무 일이 없는 것처럼 보인다. 메뉴를 닫고 이유를 보여 준다.
       warnFeedback();
       setMenuOpen(false);
-      setNotice('보낼 내용이 없습니다');
+      setNotice(diary ? '쓴 내용이 없습니다' : '보낼 내용이 없습니다');
       return;
     }
-    setStage('when');
+    if (diary) nav.replace('diarySaved', { text, id: editId });
+    else setStage('when');
   };
 
   const sendAt = (at: Date) => {
@@ -108,7 +116,7 @@ export default function Compose() {
   const setMode = (mode: Mode) => update({ ...moveCursorTo(inputRef.current, cursorIndex(inputRef.current)), mode });
 
   const header = (
-    <Header text={inputText(input)} mode={input.mode} flash={warn % 2 === 1} />
+    <Header title={title} text={inputText(input)} mode={input.mode} flash={warn % 2 === 1} />
   );
 
   if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} />;
@@ -128,7 +136,7 @@ export default function Compose() {
           return true;
         }}
         items={[
-          { label: '전송', onSelect: send },
+          { label: diary ? '저장' : '전송', onSelect: send },
           {
             label: `${MODE_NAME[nextMode]}으로 입력`,
             onSelect: () => {
@@ -154,13 +162,13 @@ export default function Compose() {
   );
 }
 
-function Header({ text, mode, flash }: { text: string; mode: Mode; flash: boolean }) {
+function Header({ title, text, mode, flash }: { title: string; text: string; mode: Mode; flash: boolean }) {
   const bytes = textBytes(text) ?? MAX_BYTES;
   return (
     <>
       <LcdBox x={0} y={lineTop(0)} w={LCD_COLS} h={LINE_H - 1} />
       <LcdText x={MARGIN_X} y={lineTop(0)} inverse>
-        문자 쓰기
+        {title}
       </LcdText>
       {flash ? null : <RightText y={lineTop(0)} text={`${MODE_LABEL[mode]} ${bytes}/${MAX_BYTES}`} inverse />}
     </>

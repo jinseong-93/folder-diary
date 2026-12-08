@@ -3,7 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   addLetter,
   arrivedLetters,
+  addDiary,
+  dayKey,
+  deleteDiary,
   deleteLetter,
+  diaryOn,
+  editDiary,
   ensureWelcome,
   WELCOME_TEXTS,
   letterText,
@@ -73,6 +78,34 @@ describe('data_save_load', () => {
   test('저장소 내용이 깨져 있으면 빈 목록', async () => {
     await AsyncStorage.setItem('letters.v1', '{깨짐');
     expect(await loadLetters()).toEqual([]);
+  });
+});
+
+describe('data_save_load 일기', () => {
+  test('쓰기·고치기·지우기가 저장되고 최신순', async () => {
+    const a = await addDiary('첫 일기', new Date(2026, 11, 6, 22, 0));
+    const b = await addDiary('둘째 일기 ♪', new Date(2026, 11, 7, 21, 3));
+    expect((await loadDiary()).map((e) => e.text)).toEqual(['둘째 일기 ♪', '첫 일기']);
+    await editDiary(a.id, '고친 첫 일기', new Date(2026, 11, 8, 9, 0));
+    resetForTest();
+    const list = await loadDiary();
+    expect(list.find((e) => e.id === a.id)).toMatchObject({ text: '고친 첫 일기', createdAt: a.createdAt });
+    await deleteDiary(b.id);
+    expect((await loadDiary()).map((e) => e.id)).toEqual([a.id]);
+  });
+
+  test('날짜별로 모은다 (기기 시간대 기준)', async () => {
+    await addDiary('밤', new Date(2026, 11, 7, 23, 59));
+    await addDiary('새벽', new Date(2026, 11, 8, 0, 1));
+    const list = await loadDiary();
+    expect(diaryOn(list, '2026-12-07').map((e) => e.text)).toEqual(['밤']);
+    expect(diaryOn(list, dayKey(new Date(2026, 11, 8))).map((e) => e.text)).toEqual(['새벽']);
+  });
+
+  test('옮겨 온 0단계 문자와 새 일기가 함께 남는다', async () => {
+    await AsyncStorage.setItem('messages.v0', JSON.stringify([{ id: 'a', text: '옛 문자', sentAt: new Date(2026, 11, 1).toISOString() }]));
+    await addDiary('새 일기', new Date(2026, 11, 7));
+    expect((await loadDiary()).map((e) => e.text)).toEqual(['새 일기', '옛 문자']);
   });
 });
 

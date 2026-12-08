@@ -1,5 +1,5 @@
 // 도착일 계산: 아침 9시, 달 끝·윤년·해 넘김, 직접 지정 검사.
-import { arrivalFor, fullDate, parseArrival } from '../dates';
+import { arrivalFor, fullDate, monthCells, parseArrival } from '../dates';
 
 const at = (y: number, m: number, d: number, h = 23) => new Date(y, m - 1, d, h, 0);
 const show = (d: Date) => `${fullDate(d)} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -42,5 +42,19 @@ describe('arrival_dates', () => {
     expect(parseArrival('21000101', now)).toEqual({ ok: false, reason: 'far' });
     const r = parseArrival('20270315', now);
     expect(r.ok && show(r.date)).toBe('2027.03.15 9:00');
+  });
+});
+
+describe('diary_calendar', () => {
+  test('2026년 12월: 1일은 화요일, 31일은 다섯째 주 목요일', () => {
+    const cells = monthCells(2026, 11);
+    expect(cells).toHaveLength(31);
+    expect(cells[0]).toEqual({ day: 1, col: 2, row: 0 });
+    expect(cells[30]).toEqual({ day: 31, col: 4, row: 4 });
+  });
+
+  test('6주가 필요한 달도 격자 안 (2026년 8월), 윤년 2월', () => {
+    expect(Math.max(...monthCells(2026, 7).map((c) => c.row))).toBe(5);
+    expect(monthCells(2028, 1)).toHaveLength(29);
   });
 });
