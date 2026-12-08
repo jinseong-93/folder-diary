@@ -1,9 +1,12 @@
-// 설정: 키보드, 도착 알림, 수신음, 액정 색. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
+// 설정: 키보드, 도착 알림, 수신음, 액정 색, 본체 색, 글자 크기, 비밀번호. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
+import { useEffect, useState } from 'react';
 import { syncArrivalNotices } from '../arrival/notify';
 import { setSetting, useSettings } from '../data/settings';
 import { previewRingtone, RINGTONES } from '../feedback';
 import { LCD_THEMES } from '../lcd/lcdThemes.generated';
 import NumberMenu from '../lcd/NumberMenu';
+import { canUseBiometric } from '../lock/store';
+import { useNav } from '../nav/Navigator';
 import { BODY_COLORS } from '../phone/phoneImages.generated';
 
 const LCD_KEYS = Object.keys(LCD_THEMES);
@@ -13,6 +16,12 @@ const nextOf = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length
 
 export default function Settings() {
   const s = useSettings();
+  const nav = useNav();
+  // Face ID(또는 지문)를 쓸 수 있는 기기인지
+  const [bio, setBio] = useState(false);
+  useEffect(() => {
+    canUseBiometric().then(setBio);
+  }, []);
   return (
     <NumberMenu
       title="설정"
@@ -48,6 +57,12 @@ export default function Settings() {
           label: `글자 크기: ${s.textSize === 'large' ? '크게' : '보통'}`,
           onSelect: () => setSetting('textSize', s.textSize === 'large' ? 'normal' : 'large'),
         },
+        {
+          label: `비밀번호: ${s.lock ? '켜짐' : '꺼짐'}`,
+          onSelect: () => nav.push('pinSetup', { mode: s.lock ? 'off' : 'set' }),
+        },
+        // 잠금이 켜져 있고 기기가 지원할 때만
+        ...(s.lock && bio ? [{ label: `Face ID: ${s.faceId ? '켜짐' : '꺼짐'}`, onSelect: () => setSetting('faceId', !s.faceId) }] : []),
       ]}
     />
   );

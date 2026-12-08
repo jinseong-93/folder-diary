@@ -70,7 +70,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 
 바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다.
 
-- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates, key_labels_measured (jest). P0만은 `npm run test:p0`
+- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates, lock_flow, key_labels_measured (jest). P0만은 `npm run test:p0`
 - `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
 - `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
 - `npm run build:web && npm run check:spam` — input_spam_no_freeze
@@ -83,6 +83,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | P0 | `data_save_load` | 일기·문자가 저장되고 다시 열어도 그대로다 |
 | P0 | `message_locked_until_arrival` | 도착일 전에는 내용을 열 수 없다 |
 | P0 | `arrival_dates` | 도착일이 그날 아침 9시이고 달 끝·윤년·해 넘김·서머타임에서 맞다 (다른 시간대: `TZ=America/New_York npx jest dates`) |
+| P0 | `lock_flow` | 비밀번호가 맞으면 풀리고, 틀리면 지워지고, 5번 틀리면 30초 기다린다. 새 비밀번호는 두 번 같아야 정해진다 |
 | P1 | `render_integer_scale` | 폰 이미지가 정수배로만 확대되고 보간이 없다 |
 | P1 | `render_lcd_no_overflow` | 액정 글자가 액정 밖으로 넘치지 않는다 (글자 크기 2단계 모두) |
 | P1 | `render_palette_only` | 화면에 디자인 스펙 밖의 색이 없다 |
@@ -95,7 +96,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 ## 기술 스택
 
 - **React Native + Expo SDK 58** (React Native 0.88, React 19.3), TypeScript, npm.
-- 사용 중인 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림), `expo-battery`(대기화면 배터리, 아이폰만), `expo-font` + `galmuri`(글꼴), `@react-native-async-storage/async-storage`(0단계 최소 저장). 웹 실행용 `react-native-web`. 테스트 `jest-expo`.
+- 사용 중인 모듈: `expo-haptics`(진동), `expo-audio`(버튼음), `expo-notifications`(도착 알림), `expo-battery`(대기화면 배터리, 아이폰만), `expo-secure-store`(잠금 비밀번호, 키체인), `expo-local-authentication`(Face ID), `expo-font` + `galmuri`(글꼴), `@react-native-async-storage/async-storage`(0단계 최소 저장). 웹 실행용 `react-native-web`. 테스트 `jest-expo`.
 - **Expo Router는 쓰지 않는다.** — 이유: 모든 화면이 액정 안에서 바뀌고 키패드는 항상 보이므로, 화면 전환은 액정 안의 자체 화면 쌓기로 만든다.
 - **키패드 키는 `Pressable`을 쓰지 않고, 아이폰은 `onTouchStart`, 웹은 `onPointerDown`으로 만든다** (`src/phone/Phone.tsx`). — 이유: 웹에서 `Pressable`은 아주 빠른 탭을 건너뛰었고(2026-11-30), 아이폰에서는 포인터 이벤트가 아예 오지 않았다(2026-12-01). 키는 손가락이 닿는 즉시 반응해야 한다.
 - **Expo는 SDK마다 API가 바뀐다. 기억으로 코드를 쓰지 말고** `package.json`의 `expo` 주 버전에 맞는 문서(`https://docs.expo.dev/versions/v58.0.0/`)를 확인한다.

@@ -14,6 +14,7 @@ import LetterView from './LetterView';
 import LockedView from './LockedView';
 import MainMenu from './MainMenu';
 import Outbox from './Outbox';
+import PinSetup from './PinSetup';
 import Sending from './Sending';
 import Settings from './Settings';
 
@@ -34,6 +35,7 @@ export const SCREENS: Record<string, ComponentType> = {
   arrival: Arrival,
   help: Help,
   settings: Settings,
+  pinSetup: PinSetup,
 };
 
 export const ROOT_SCREEN = 'idle';

@@ -1,4 +1,4 @@
-// 설정 값(키보드, 알림, 수신음, 액정 색, 본체 색, 글자 크기). 기기에만 저장하고, 바뀌면 보고 있는 화면에 바로 알린다.
+// 설정 값(키보드, 알림, 수신음, 액정 색, 본체 색, 글자 크기, 잠금). 기기에만 저장하고, 바뀌면 보고 있는 화면에 바로 알린다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
@@ -17,9 +17,13 @@ export type Settings = {
   body: string;
   /** 글자 크기 */
   textSize: 'normal' | 'large';
+  /** 비밀번호 잠금 (비밀번호 자체는 src/lock/store.ts가 키체인에 둔다) */
+  lock: boolean;
+  /** 잠금을 Face ID로도 풀기 */
+  faceId: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { keyboard: 'keypad', notify: true, ringtone: 0, lcd: 'green', body: 'silver', textSize: 'normal' };
+export const DEFAULT_SETTINGS: Settings = { keyboard: 'keypad', notify: true, ringtone: 0, lcd: 'green', body: 'silver', textSize: 'normal', lock: false, faceId: false };
 export const SETTINGS_KEY = 'settings.v1';
 /** 처음 키보드 설정만 따로 저장하던 이름 (2026-12-08). 읽기만 한다 */
 const LEGACY_KEYBOARD_KEY = 'keyboard.v1';

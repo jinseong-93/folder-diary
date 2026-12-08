@@ -2,13 +2,15 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ArrivalWatcher from './src/arrival/ArrivalWatcher';
 import { loadSettings, useSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
 import { flipFeedback, keyFeedback } from './src/feedback';
 import { applyTextSize, FONT_FAMILY } from './src/lcd/Lcd';
+import LockScreen from './src/lock/LockScreen';
+import { isLocked, lockNow, useLocked } from './src/lock/store';
 import Navigator, { type KeyEvent } from './src/nav/Navigator';
 import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './src/phone/fold';
 import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
@@ -25,6 +27,16 @@ export default function App() {
   }, []);
 
   const [riskTest, setRiskTest] = useState(false);
+
+  // 잠금: 잠긴 동안 키는 잠금 화면으로 가고, 화면 쌓기는 그대로 둔 채 가린다.
+  // 앱이 뒤로 가거나 폴더를 닫으면 다시 잠근다 (Face ID 창이 뜰 때는 뒤로 가지 않아 잠기지 않는다)
+  const locked = useLocked();
+  const lockKeysRef = useRef<((e: KeyEvent) => void) | null>(null);
+  const sendKey = useCallback((e: KeyEvent) => (isLocked() ? lockKeysRef.current : dispatchRef.current)?.(e), []);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => state === 'background' && lockNow());
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     loadSettings();
@@ -52,7 +64,10 @@ export default function App() {
     if (foldRef.current === 'closed' && !timer.current) play(OPEN_FRAMES.slice(1));
   }, [play]);
   const closePhone = useCallback(() => {
-    if (foldRef.current === 'open' && !timer.current) play([...OPEN_FRAMES].reverse().slice(1));
+    if (foldRef.current === 'open' && !timer.current) {
+      lockNow();
+      play([...OPEN_FRAMES].reverse().slice(1));
+    }
   }, [play]);
   useEffect(() => {
     if (!fontsLoaded) return;
@@ -78,21 +93,26 @@ export default function App() {
           onOpen={openPhone}
           onKeyDown={(key) => {
             keyFeedback(key);
-            dispatchRef.current?.({ key, type: 'down' });
+            sendKey({ key, type: 'down' });
           }}
-          onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
+          onKeyUp={(key) => sendKey({ key, type: 'up' })}
           onKeyLong={(key) => {
             // 종료 키 길게 = 폴더 닫기 (짧게 누를 때 이미 대기화면으로 돌아가 있다)
             if (key === 'end') closePhone();
-            else dispatchRef.current?.({ key, type: 'long' });
+            else sendKey({ key, type: 'long' });
           }}
         >
-          <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch}>
-            <ArrivalWatcher />
-          </Navigator>
+          <View style={[StyleSheet.absoluteFill, locked && styles.hidden]}>
+            <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch}>
+              <ArrivalWatcher />
+            </Navigator>
+          </View>
+          {locked && fold === 'open' ? <LockScreen keysRef={lockKeysRef} faceId={settings.faceId} /> : null}
         </Phone>
         <StatusBar style="dark" />
       </DevContext.Provider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({ hidden: { display: 'none' } });
