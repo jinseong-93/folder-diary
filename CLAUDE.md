@@ -70,7 +70,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 
 바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다.
 
-- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates (jest). P0만은 `npm run test:p0`
+- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates, key_labels_measured (jest). P0만은 `npm run test:p0`
 - `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
 - `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
 - `npm run build:web && npm run check:spam` — input_spam_no_freeze
