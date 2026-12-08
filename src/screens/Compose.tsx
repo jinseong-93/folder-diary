@@ -1,7 +1,9 @@
 // 글 쓰기(문자·일기 공용): 천지인으로 입력하고 방향키로 커서를 옮긴다. 통화 키·OK로 문자는 도착일을 골라 보내고, 일기는 저장한다. 왼쪽 소프트키는 옵션 메뉴.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
+import { TextInput } from 'react-native';
 import { HELP_SEEN_KEY } from '../data/flags';
+import { setKeyboard, useKeyboard } from '../data/settings';
 import { heavyFeedback, warnFeedback } from '../feedback';
 import {
   cursorIndex,
@@ -17,6 +19,7 @@ import {
   type InputState,
   type Mode,
 } from '../input/cheonjiin';
+import { fitTyped } from '../input/modern';
 import { EMOTICONS } from '../input/symbols';
 import { BODY_LINES, LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import NumberMenu from '../lcd/NumberMenu';
@@ -34,6 +37,7 @@ const INPUT_KEYS = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*
 
 export default function Compose() {
   const nav = useNav();
+  const modern = useKeyboard() === 'modern';
   // kind: 'letter'(미래 문자, 기본) | 'diary'(일기). 일기 고치기는 id와 원래 글(text)을 받는다
   const diary = nav.route.params?.kind === 'diary';
   const editId = nav.route.params?.id as string | undefined;
@@ -135,7 +139,12 @@ export default function Compose() {
   const setMode = (mode: Mode) => update({ ...moveCursorTo(inputRef.current, cursorIndex(inputRef.current)), mode });
 
   const header = (
-    <Header title={title} text={inputText(input)} mode={input.mode === 'sym' ? `★${input.symPage + 1}` : MODE_LABEL[input.mode]} flash={warn % 2 === 1} />
+    <Header
+      title={title}
+      text={inputText(input)}
+      mode={modern ? '자판' : input.mode === 'sym' ? `★${input.symPage + 1}` : MODE_LABEL[input.mode]}
+      flash={warn % 2 === 1}
+    />
   );
 
   if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} />;
@@ -163,10 +172,21 @@ export default function Compose() {
         items={[
           { label: diary ? '저장' : '전송', onSelect: send },
           { label: '이모티콘', onSelect: () => setStage('emo') },
+          ...(modern
+            ? []
+            : [
+                {
+                  label: `${MODE_NAME[nextMode]}${nextMode === 'num' ? '로' : '으로'} 입력`,
+                  onSelect: () => {
+                    setMode(nextMode);
+                    close();
+                  },
+                },
+              ]),
           {
-            label: `${MODE_NAME[nextMode]}${nextMode === 'num' ? '로' : '으로'} 입력`,
+            label: modern ? '키패드로 입력' : '요즘 키보드로',
             onSelect: () => {
-              setMode(nextMode);
+              setKeyboard(modern ? 'keypad' : 'modern');
               close();
             },
           },
@@ -184,7 +204,10 @@ export default function Compose() {
   }
 
   return (
-    <Editor input={input} header={header} notice={notice} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
+    <>
+      <Editor input={input} header={header} notice={notice} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
+      {modern && nav.focused ? <ModernInput text={inputText(input)} inputRef={inputRef} update={update} onSend={send} /> : null}
+    </>
   );
 }
 
@@ -313,5 +336,46 @@ function Editor({ input, header, notice, apply, update, inputRef, onSend, onClea
       ) : null}
       <SoftKeys left="옵션" right={empty ? '뒤로' : '지우기'} />
     </>
+  );
+}
+
+/**
+ * 요즘 키보드: 보이지 않는 입력칸에 아이폰 기본 키보드로 친다. 글자는 액정에만 보이고,
+ * 쓸 수 없는 글자는 빠지고 80바이트에서 잘린다. 키보드의 보내기 키는 통화 키와 같다.
+ */
+type ModernProps = { text: string; inputRef: React.RefObject<InputState>; update: (s: InputState) => void; onSend: () => void };
+
+function ModernInput({ text, inputRef, update, onSend }: ModernProps) {
+  const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // 글을 쓰는 동안은 키보드를 계속 띄워 둔다 (웹에서는 폰 키를 누르면 입력칸이 포커스를 잃는다)
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <TextInput
+      ref={ref}
+      testID="modern-input"
+      onBlur={() => setTimeout(() => ref.current?.focus(), 0)}
+      value={text}
+      onChangeText={(raw) => {
+        const next = fitTyped(raw);
+        if (next.length < [...raw.replace(/\n/g, ' ')].length) warnFeedback();
+        const cur = inputRef.current;
+        update({ ...emptyInput(), mode: cur.mode, symPage: cur.symPage, before: next, lastAt: clockNow() });
+      }}
+      onSelectionChange={(e) => {
+        // 키보드의 커서 자리를 액정 커서에 맞춘다 (자리는 UTF-16 단위로 온다)
+        const cur = inputRef.current;
+        const at = [...inputText(cur).slice(0, e.nativeEvent.selection.start)].length;
+        if (at !== cursorIndex(cur)) update({ ...moveCursorTo(cur, at), lastAt: clockNow() });
+      }}
+      returnKeyType="send"
+      submitBehavior="submit"
+      onSubmitEditing={onSend}
+      autoCorrect={false}
+      spellCheck={false}
+      caretHidden
+      style={{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0 }}
+    />
   );
 }

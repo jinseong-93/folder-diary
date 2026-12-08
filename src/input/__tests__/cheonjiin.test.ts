@@ -267,3 +267,25 @@ describe('input_emoji_blocked 기호·이모티콘', () => {
     expect(insertText(emptyInput(), '😀', 0).blocked).toBe(true);
   });
 });
+
+describe('input_emoji_blocked 요즘 키보드', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fitTyped } = require('../modern');
+
+  test('이모지·한자는 빠지고 허용된 특수문자는 남는다', () => {
+    expect(fitTyped('좋아😀★漢♪')).toBe('좋아★♪');
+  });
+
+  test('80바이트를 넘는 뒷부분은 잘린다', () => {
+    expect(fitTyped('가'.repeat(41))).toBe('가'.repeat(40));
+    expect(fitTyped('a'.repeat(79) + '가')).toBe('a'.repeat(79));
+  });
+
+  test('줄바꿈은 띄어쓰기로', () => {
+    expect(fitTyped('안녕\n잘자')).toBe('안녕 잘자');
+  });
+
+  test('조합 중인 자모도 그대로 둔다', () => {
+    expect(fitTyped('안ㄴ')).toBe('안ㄴ');
+  });
+});

@@ -15,6 +15,7 @@ import LockedView from './LockedView';
 import MainMenu from './MainMenu';
 import Outbox from './Outbox';
 import Sending from './Sending';
+import Settings from './Settings';
 
 export const SCREENS: Record<string, ComponentType> = {
   idle: Idle,
@@ -32,6 +33,7 @@ export const SCREENS: Record<string, ComponentType> = {
   calendar: Calendar,
   arrival: Arrival,
   help: Help,
+  settings: Settings,
 };
 
 export const ROOT_SCREEN = 'idle';
