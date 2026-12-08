@@ -8,10 +8,10 @@ import { textWidth } from '../text/measure';
 const BLINK_MS = 400;
 const SCALE = 2;
 // 닫힌 봉투는 위 7줄이 비어 있다. 보이는 부분이 제목 아래 가운데쯤 오게 올린다.
-const ENV_X = Math.round((LCD_COLS - ENVELOPE.closed.w * SCALE) / 2);
 const ENV_Y = 2 - 7 * SCALE + 6;
 
 export default function Arrival() {
+  const ENV_X = Math.round((LCD_COLS - ENVELOPE.closed.w * SCALE) / 2);
   const nav = useNav();
   const ids = (nav.route.params?.ids as string[] | undefined) ?? [];
   const [on, setOn] = useState(true);

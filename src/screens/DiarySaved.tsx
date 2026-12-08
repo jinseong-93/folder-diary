@@ -13,10 +13,10 @@ const LINES = 5; // 수첩 안에 그을 줄 수
 const WRITE_UNTIL = TICK_MS * (LINES + 1);
 const HOLD_AFTER_DONE = 900;
 const SKIP_AFTER = 300;
-const X = Math.round((LCD_COLS - NOTEBOOK.w * SCALE) / 2);
 const Y = 4;
 
 export default function DiarySaved() {
+  const X = Math.round((LCD_COLS - NOTEBOOK.w * SCALE) / 2);
   const nav = useNav();
   const text = String(nav.route.params?.text ?? '');
   const editId = nav.route.params?.id as string | undefined;

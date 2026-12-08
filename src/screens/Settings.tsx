@@ -44,6 +44,10 @@ export default function Settings() {
           label: `본체 색: ${(BODY_COLORS.find((b) => b.key === s.body) ?? BODY_COLORS[0]).name}`,
           onSelect: () => setSetting('body', nextOf(BODY_KEYS, s.body)),
         },
+        {
+          label: `글자 크기: ${s.textSize === 'large' ? '크게' : '보통'}`,
+          onSelect: () => setSetting('textSize', s.textSize === 'large' ? 'normal' : 'large'),
+        },
       ]}
     />
   );

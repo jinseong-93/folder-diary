@@ -7,14 +7,15 @@ import { useKeys, useNav } from '../nav/Navigator';
 import { HELP_PAGES } from './helpPages';
 
 // 액정 본문 줄 수에 맞춰 쪽을 나눈다 (넘치는 줄은 같은 제목의 다음 쪽으로)
-const PAGES = HELP_PAGES.flatMap((p) =>
-  Array.from({ length: Math.ceil(p.lines.length / BODY_LINES) }, (_, i) => ({ title: p.title, lines: p.lines.slice(i * BODY_LINES, (i + 1) * BODY_LINES) })),
+const pagesOf = (bodyLines: number) => HELP_PAGES.flatMap((p) =>
+  Array.from({ length: Math.ceil(p.lines.length / bodyLines) }, (_, i) => ({ title: p.title, lines: p.lines.slice(i * bodyLines, (i + 1) * bodyLines) })),
 );
 
 
 export default function Help() {
   const nav = useNav();
   const [page, setPage] = useState(0);
+  const PAGES = pagesOf(BODY_LINES);
   const last = page === PAGES.length - 1;
 
   // 한 번이라도 보면 다음부터 자동으로 띄우지 않는다

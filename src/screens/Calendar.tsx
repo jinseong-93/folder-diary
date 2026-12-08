@@ -3,17 +3,28 @@ import { useEffect, useState } from 'react';
 import { daysInMonth, monthCells } from '../data/dates';
 import { dayKey, diaryOn, loadDiary, type DiaryEntry } from '../data/store';
 import { warnFeedback } from '../feedback';
-import { LCD_COLS, LcdBox, LcdInverseLine, LcdSprite, lineTop, SoftKeys } from '../lcd/Lcd';
+import { LCD_COLS, LCD_ROWS, LcdBox, LcdInverseLine, LcdSprite, LINE_H, lineTop, SoftKeys } from '../lcd/Lcd';
 import { TINY_DIGIT } from '../lcd/diarySprites.generated';
 import { useFocus, useKeys, useNav } from '../nav/Navigator';
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
-// 격자: 7칸 × 5~6주. 칸 폭 13도트, 날짜 상자 9×7(작은 숫자 3×5 + 둘레 1). 첫 칸은 일요일.
+// 격자: 7칸 × 5~6주. 칸 폭 13도트(큰 글자 격자에서는 12), 날짜 상자 9×7(작은 숫자 3×5 + 둘레 1). 첫 칸은 일요일.
 // 5주인 달은 줄 사이를 1도트 띄우고(8), 6주인 달은 소프트키 줄과 겹치지 않게 붙인다(7).
-const CELL_W = 13;
+// 큰 글자 격자의 6주인 달은 그래도 모자라서 한 칸 위에서 시작하고 상자 아래 둘레를 뺀다(6).
 const BOX_W = 9;
-const GRID_X = Math.round((LCD_COLS - CELL_W * 7) / 2);
-const GRID_Y = lineTop(1);
+const BOX_H = 7;
+
+function gridOf(weeks: number) {
+  const cellW = Math.min(13, Math.floor(LCD_COLS / 7));
+  const softTop = LCD_ROWS - LINE_H + 1;
+  let y = lineTop(1);
+  let cellH = Math.min(8, Math.floor((softTop - y) / weeks));
+  if (cellH < 6) {
+    y -= 1;
+    cellH = Math.floor((softTop - y) / weeks);
+  }
+  return { x: Math.round((LCD_COLS - cellW * 7) / 2), y, cellW, cellH, boxH: Math.min(BOX_H, cellH) };
+}
 const BLINK_MS = 400;
 
 export default function Calendar() {
@@ -77,7 +88,7 @@ export default function Calendar() {
   const written = new Set(list.map((e) => dayKey(e.createdAt)));
   const right = notice ?? `${sel.getDate()}일(${WEEKDAY[sel.getDay()]})`;
   const cells = monthCells(y, m);
-  const cellH = Math.max(...cells.map((c) => c.row)) >= 5 ? 7 : 8;
+  const grid = gridOf(Math.max(...cells.map((c) => c.row)) + 1);
 
   return (
     <>
@@ -86,13 +97,13 @@ export default function Calendar() {
         const digits = String(day);
         const w = digits.length * 4 - 1;
         // 상자는 칸 오른쪽에 붙이고, 숫자는 상자 안 오른쪽 정렬
-        const bx = GRID_X + col * CELL_W + CELL_W - 2 - BOX_W;
-        const top = GRID_Y + row * cellH;
+        const bx = grid.x + col * grid.cellW + grid.cellW - 2 - BOX_W;
+        const top = grid.y + row * grid.cellH;
         const has = written.has(dayKey(new Date(y, m, day)));
         // 고른 날은 깜빡일 때마다 반전이 뒤집힌다 (일기 있는 날이면 반전 ↔ 보통)
         const inverse = day === sel.getDate() && blink ? !has : has;
         return (
-          <LcdBox key={day} x={bx} y={top} w={BOX_W} h={7} color={inverse ? undefined : 'transparent'}>
+          <LcdBox key={day} x={bx} y={top} w={BOX_W} h={grid.boxH} color={inverse ? undefined : 'transparent'}>
             {[...digits].map((ch, i) => (
               <LcdSprite key={i} sprite={TINY_DIGIT[ch]} x={BOX_W - 1 - w + i * 4} y={1} inverse={inverse} />
             ))}

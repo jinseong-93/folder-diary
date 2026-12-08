@@ -15,7 +15,6 @@ export const ICON_GAP = 11;
 export const numberWidth = (n: number) => textWidth(`${n}.`);
 
 // 제목줄 아래, 소프트키 줄 위에 보이는 항목 수
-const VISIBLE = BODY_LINES;
 
 type Props = {
   title: string;
@@ -35,7 +34,7 @@ export default function NumberMenu({ title, right, items, back = true, onBack, o
   // 항목이 줄어들어도(삭제) 고른 줄이 목록 안에 있게
   const clamp = (i: number) => Math.max(0, Math.min(i, items.length - 1));
   const index = clamp(rawIndex);
-  const first = Math.min(Math.max(0, index - VISIBLE + 1), Math.max(0, items.length - VISIBLE));
+  const first = Math.min(Math.max(0, index - BODY_LINES + 1), Math.max(0, items.length - BODY_LINES));
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return false;
@@ -68,7 +67,7 @@ export default function NumberMenu({ title, right, items, back = true, onBack, o
   return (
     <>
       <LcdInverseLine line={0} text={title} right={right} />
-      {items.slice(first, first + VISIBLE).map((item, i) => {
+      {items.slice(first, first + BODY_LINES).map((item, i) => {
         const n = first + i;
         const selected = n === index;
         const y = lineTop(i + 1) + 1;

@@ -2,7 +2,7 @@
 import { useBattery } from '../battery';
 import { useEffect, useState } from 'react';
 import { arrivedLetters, loadLetters, pendingLetters } from '../data/store';
-import { LCD_COLS, LcdBox, LcdSprite, LcdText, MARGIN_X, SoftKeys } from '../lcd/Lcd';
+import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, MARGIN_X, SoftKeys } from '../lcd/Lcd';
 import { CLOCK_DIGIT, STATUS_ICON } from '../lcd/idleSprites.generated';
 import { ICON } from '../lcd/sprites.generated';
 import { useFocus, useKeys, useNav } from '../nav/Navigator';
@@ -13,10 +13,9 @@ const DIGIT_W = CLOCK_DIGIT['0'].w;
 const DIGIT_GAP = 2;
 const COLON_W = 6;
 // 세로 배치 (액정 도트 66줄): 표시줄 1~7, 시계 12~26, 날짜 31, 인사말 42, 소프트키 57
+// 큰 글자 격자(57줄)에서는 사이를 좁힌다: 시계 10, 날짜 27, 인사말 37, 소프트키 48
 const BAR_Y = 1;
-const CLOCK_Y = 12;
-const DATE_Y = 31;
-const GREET_Y = 42;
+const layoutY = () => (LCD_ROWS >= 66 ? { clock: 12, date: 31, greet: 42 } : { clock: 10, date: 27, greet: 37 });
 
 /** 시간대별 한 줄 인사말 */
 export function greeting(h: number) {
@@ -91,6 +90,7 @@ export default function Idle() {
   const digitsW = (n: number) => n * DIGIT_W + (n - 1) * DIGIT_GAP;
   const clockW = digitsW(hh.length) + COLON_W + digitsW(2);
   const ampmW = textWidth(ampm) + 2;
+  const { clock: CLOCK_Y, date: DATE_Y, greet: GREET_Y } = layoutY();
   const x0 = Math.round((LCD_COLS - ampmW - clockW) / 2) + ampmW;
   const digit = (d: string, x: number) => <LcdSprite key={`${x}`} sprite={CLOCK_DIGIT[d]} x={x} y={CLOCK_Y} />;
   const hourX = (i: number) => x0 + i * (DIGIT_W + DIGIT_GAP);

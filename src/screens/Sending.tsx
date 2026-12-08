@@ -16,17 +16,16 @@ const FLY_UNTIL = 1680;
 const HOLD_AFTER_DONE = 1200;
 const SKIP_AFTER = 500;
 
-const START_X = Math.round((LCD_COLS - ENVELOPE.closed.w) / 2);
-// 봉투는 액정 가운데쯤, 진행 막대는 아래쪽에. 액정 크기에 맞춰 정한다.
-const START_Y = Math.round(LCD_ROWS / 2 - ENVELOPE.closed.h / 2) - 4;
-const BAR = { x: 8, y: LCD_ROWS - 16, w: LCD_COLS - 16, h: 5 };
-// 날아가는 동안 액정 오른쪽 밖까지 나가도록 한 틱에 움직일 칸 수
 const FLY_STEPS = Math.floor((FLY_UNTIL - CLOSE_UNTIL) / TICK_MS);
-const FLY_DX = Math.ceil((LCD_COLS - START_X + 2) / FLY_STEPS);
-
 const centered = (s: string) => Math.round((LCD_COLS - textWidth(s)) / 2);
 
 export default function Sending() {
+  // 봉투는 액정 가운데쯤, 진행 막대는 아래쪽에. 액정 크기(글자 크기 설정)에 맞춰 정한다.
+  const START_X = Math.round((LCD_COLS - ENVELOPE.closed.w) / 2);
+  const START_Y = Math.round(LCD_ROWS / 2 - ENVELOPE.closed.h / 2) - 4;
+  const BAR = { x: 8, y: LCD_ROWS - 16, w: LCD_COLS - 16, h: 5 };
+  // 날아가는 동안 액정 오른쪽 밖까지 나가도록 한 틱에 움직일 칸 수
+  const FLY_DX = Math.ceil((LCD_COLS - START_X + 2) / FLY_STEPS);
   const nav = useNav();
   const text = String(nav.route.params?.text ?? '');
   const arriveAt = String(nav.route.params?.arriveAt ?? '');

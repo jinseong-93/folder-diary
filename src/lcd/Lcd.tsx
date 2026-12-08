@@ -1,7 +1,7 @@
 // 액정 안에 갈무리7 글자를 폰 픽셀 격자에 맞춰 그리는 부품들.
 import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LCD_DOTS } from '../phone/layout';
+import { LCD_DOTS, LCD_GRIDS, type TextSize } from '../phone/layout';
 import { useCell } from '../phone/Phone';
 import { textWidth } from '../text/measure';
 import type { Sprite } from './sprites.generated';
@@ -14,18 +14,36 @@ export const InkContext = createContext({ ink: LCD_INK, inverse: LCD_INK_INVERSE
 const useInk = () => useContext(InkContext);
 export const FONT_FAMILY = 'Galmuri7';
 
-/** 액정 안의 줄 배치 (칸 단위). 한 줄은 10칸, 글자는 줄 위에서 1칸 아래부터 7칸 높이. */
-export const LCD_COLS = LCD_DOTS.w;
-export const LCD_ROWS = LCD_DOTS.h;
+/**
+ * 액정 안의 줄 배치 (칸 단위). 한 줄은 10칸, 글자는 줄 위에서 1칸 아래부터 7칸 높이.
+ * 격자 크기는 글자 크기 설정으로 바뀐다(applyTextSize). 그래서 let으로 두고, 쓰는 쪽은 모듈 맨 위가 아니라 그릴 때 읽는다.
+ */
+export let LCD_COLS = LCD_DOTS.w;
+export let LCD_ROWS = LCD_DOTS.h;
 export const LINE_H = 10;
 export const MARGIN_X = 2;
 export const lineTop = (i: number) => 3 + i * LINE_H;
 /** 액정에 들어가는 줄 수 (위아래 여백 3칸씩). 맨 아래 줄은 소프트키 이름 */
-export const LINE_COUNT = Math.floor((LCD_ROWS - 6) / LINE_H);
+export let LINE_COUNT = Math.floor((LCD_ROWS - 6) / LINE_H);
 /** 제목줄과 소프트키 줄 사이 본문 줄 수 */
-export const BODY_LINES = LINE_COUNT - 2;
+export let BODY_LINES = LINE_COUNT - 2;
 /** 본문 폭(글꼴 픽셀): 좌우 여백 2칸씩 뺀 폭 */
-export const TEXT_WIDTH = LCD_COLS - MARGIN_X * 2;
+export let TEXT_WIDTH = LCD_COLS - MARGIN_X * 2;
+/** 지금 글자 크기 */
+export let TEXT_SIZE: TextSize = 'normal';
+
+/** 글자 크기(액정 격자)를 바꾼다. 화면을 다시 그리기 전에 부른다 */
+export function applyTextSize(size: TextSize) {
+  const g = LCD_GRIDS[size] ?? LCD_GRIDS.normal;
+  TEXT_SIZE = LCD_GRIDS[size] ? size : 'normal';
+  LCD_DOTS.w = g.w;
+  LCD_DOTS.h = g.h;
+  LCD_COLS = g.w;
+  LCD_ROWS = g.h;
+  LINE_COUNT = Math.floor((LCD_ROWS - 6) / LINE_H);
+  BODY_LINES = LINE_COUNT - 2;
+  TEXT_WIDTH = LCD_COLS - MARGIN_X * 2;
+}
 
 type TextProps = {
   /** 액정 왼쪽 위 기준 칸 좌표 */

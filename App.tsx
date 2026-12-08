@@ -8,7 +8,7 @@ import ArrivalWatcher from './src/arrival/ArrivalWatcher';
 import { loadSettings, useSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
 import { flipFeedback, keyFeedback } from './src/feedback';
-import { FONT_FAMILY } from './src/lcd/Lcd';
+import { applyTextSize, FONT_FAMILY } from './src/lcd/Lcd';
 import Navigator, { type KeyEvent } from './src/nav/Navigator';
 import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './src/phone/fold';
 import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
@@ -61,6 +61,8 @@ export default function App() {
   }, [fontsLoaded, openPhone]);
   const outer = useOuterInfo(fold === 'closed');
   const settings = useSettings();
+  // 글자 크기 = 액정 격자 크기. 아래 화면들이 그리기 전에 맞춰 둔다
+  applyTextSize(settings.textSize);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG_COLOR }} />;
   if (riskTest) return <RiskTestScreen onClose={() => setRiskTest(false)} />;

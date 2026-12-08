@@ -17,10 +17,14 @@ export const LCD: Rect = GENERATED_LAYOUT.lcd;
 
 /**
  * 액정 글자 격자 (액정 도트). 폰 그림 도트와 따로, 실제 폴더폰처럼 더 촘촘하다.
- * 액정 도트 한 칸의 크기는 이 격자가 액정 안에 들어가는 가장 큰 물리 픽셀 정수 (아이폰 미니 7px).
- * 100×66: 한 줄 한글 12자, 8줄(제목 1, 본문 4, 소프트키 1, 위아래 여백).
+ * 액정 도트 한 칸의 크기는 이 격자가 액정 안에 들어가는 가장 큰 물리 픽셀 정수.
+ * 보통 100×66: 아이폰 미니 7px, 한 줄 한글 12자, 6줄(제목 1, 본문 4, 소프트키 1).
+ * 크게 87×57: 아이폰 미니 8px, 한 줄 한글 10자, 5줄(제목 1, 본문 3, 소프트키 1). 어느 배율에서도 보통보다 1px 이상 크다.
  */
-export const LCD_DOTS = { w: 100, h: 66 };
+export const LCD_GRIDS = { normal: { w: 100, h: 66 }, large: { w: 87, h: 57 } };
+export type TextSize = keyof typeof LCD_GRIDS;
+/** 지금 쓰는 격자. 글자 크기 설정에 따라 src/lcd/Lcd.tsx의 applyTextSize가 바꾼다 */
+export const LCD_DOTS = { ...LCD_GRIDS.normal };
 
 export type KeyId =
   | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '*' | '0' | '#'

@@ -20,6 +20,11 @@ if (process.argv.length <= 2) {
   // 액정 색을 바꾼 화면 (메뉴를 열어 반전 줄도 함께 본다)
   console.log('-- 액정 색: 파랑');
   check(shot(['softLeft'], { 'settings.v1': JSON.stringify({ lcd: 'blue' }) }), ['theme:blue']);
+  // 글자 크게: 액정 격자가 87×57로 바뀐다. 문자 쓰기에 글자를 채워 넘침을 본다
+  console.log('-- 글자 크게: 대기화면, 문자 쓰기');
+  const large = { 'settings.v1': JSON.stringify({ textSize: 'large' }) };
+  check(shot([], large));
+  check(shot(['softLeft', 'ok', ...'4151415141514151415141514151415141'.split('')], large));
   console.log('-- 본체 색: 분홍, 민트(닫힌 폰)');
   check(shot(['softLeft'], { 'settings.v1': JSON.stringify({ body: 'pink' }) }), ['body:pink']);
   check(shot(['long:end', 'wait:600'], { 'settings.v1': JSON.stringify({ body: 'mint' }) }), ['closed', 'body:mint']);
