@@ -60,6 +60,12 @@ save("send-done.wav", tone(880, 90) + silence(30) + tone(1320, 140))
 # 미래 문자 도착(가장 강한 연출): 직접 지은 짧은 네 음을 두 번. 당시 문자 수신음 느낌, 특정 벨소리를 본뜨지 않음
 phrase = tone(1319, 80) + silence(30) + tone(1047, 80) + silence(30) + tone(1568, 80) + silence(30) + tone(2093, 160)
 save("receive.wav", phrase + silence(160) + phrase)
+# 수신음 2 "종소리": 내려가는 세 음을 길게 두 번
+bell = tone(1760, 140, 0.3) + silence(40) + tone(1319, 140, 0.3) + silence(40) + tone(880, 260, 0.3)
+save("receive-2.wav", bell + silence(200) + bell)
+# 수신음 3 "삐삐": 높은 짧은 음 네 번씩 두 묶음 (호출기 느낌)
+beeps = (tone(2349, 60) + silence(50)) * 4
+save("receive-3.wav", beeps + silence(220) + beeps)
 
 
 def click(ms=12, vol=0.5, seed=1):

@@ -1,11 +1,17 @@
 // 키를 누를 때의 버튼음과 진동. 무음 모드에서는 소리가 꺼지고 진동만 남는다.
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
+import { getSettings } from './data/settings';
 
 const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
 const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
 const sendDone = createAudioPlayer(require('../assets/sounds/send-done.wav'));
-const receive = createAudioPlayer(require('../assets/sounds/receive.wav'));
+// 수신음 (설정에서 고른다). 이름은 설정 화면에 그대로 쓴다
+export const RINGTONES = [
+  { name: '문자', player: createAudioPlayer(require('../assets/sounds/receive.wav')) },
+  { name: '종소리', player: createAudioPlayer(require('../assets/sounds/receive-2.wav')) },
+  { name: '삐삐', player: createAudioPlayer(require('../assets/sounds/receive-3.wav')) },
+];
 const flipOpen = createAudioPlayer(require('../assets/sounds/flip-open.wav'));
 const flipClose = createAudioPlayer(require('../assets/sounds/flip-close.wav'));
 
@@ -69,7 +75,7 @@ export function heavyFeedback() {
 
 /** 미래 문자 도착: 이 앱에서 가장 강한 연출. 수신음 + 세 번 끊어 울리는 진동 */
 export function receiveFeedback() {
-  play(receive);
+  play((RINGTONES[getSettings().ringtone] ?? RINGTONES[0]).player);
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   for (const ms of [350, 700]) {
     setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), ms);
@@ -80,4 +86,9 @@ export function receiveFeedback() {
 export function flipFeedback(open: boolean) {
   play(open ? flipOpen : flipClose);
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+}
+
+/** 설정에서 수신음을 고를 때 미리 듣기 (진동 없이 소리만) */
+export function previewRingtone(i: number) {
+  play((RINGTONES[i] ?? RINGTONES[0]).player);
 }
