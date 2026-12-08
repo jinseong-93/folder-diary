@@ -8,12 +8,12 @@ import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
 import { LAMP, OUTER_LCD } from './fold.generated';
 import type { FoldFrame } from './fold';
-import { PHONE_FRAMES } from './phoneImages.generated';
+import { PHONE_BODIES } from './phoneImages.generated';
 import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, LCD_DOTS, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
 
 export const BG_COLOR = '#e3cbb3';
-const FRAME_NAMES = Object.keys(PHONE_FRAMES) as FoldFrame[];
+const FRAME_NAMES = Object.keys(PHONE_BODIES.silver) as FoldFrame[];
 const LONG_PRESS_MS = 600;
 /** 아주 빠른 탭도 눌림이 보이도록 최소 이만큼은 어둡게 둔다 */
 const MIN_PRESSED_MS = 80;
@@ -50,9 +50,12 @@ type Props = {
   onOpen?: () => void;
   /** 액정 색 (src/lcd/lcdThemes.generated.ts의 이름). 기본은 폰 그림 그대로 */
   lcdTheme?: string;
+  /** 본체 색 (phoneImages.generated.ts의 BODY_COLORS). 기본은 은색(그림 그대로) */
+  body?: string;
 };
 
-export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen, lcdTheme = 'green' }: Props) {
+export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen, lcdTheme = 'green', body = 'silver' }: Props) {
+  const frames = PHONE_BODIES[body as keyof typeof PHONE_BODIES] ?? PHONE_BODIES.silver;
   const theme = LCD_THEMES[lcdTheme] ?? LCD_THEMES.green;
   const paint = lcdTheme !== 'green' && !!LCD_THEMES[lcdTheme];
   const ink = { ink: theme.ink, inverse: theme.inverse };
@@ -115,7 +118,7 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
           {FRAME_NAMES.map((f) => (
             <Image
               key={f}
-              source={PHONE_FRAMES[f][k]}
+              source={frames[f][k]}
               style={[styles.abs, { left: 0, top: 0, width: phoneW, height: phoneH, opacity: f === fold ? 1 : 0 }, webPixelated]}
             />
           ))}

@@ -4,8 +4,10 @@ import { setSetting, useSettings } from '../data/settings';
 import { previewRingtone, RINGTONES } from '../feedback';
 import { LCD_THEMES } from '../lcd/lcdThemes.generated';
 import NumberMenu from '../lcd/NumberMenu';
+import { BODY_COLORS } from '../phone/phoneImages.generated';
 
 const LCD_KEYS = Object.keys(LCD_THEMES);
+const BODY_KEYS: string[] = BODY_COLORS.map((b) => b.key);
 /** 목록에서 다음 값 (끝이면 처음으로) */
 const nextOf = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
 
@@ -37,6 +39,10 @@ export default function Settings() {
         {
           label: `액정 색: ${(LCD_THEMES[s.lcd] ?? LCD_THEMES.green).name}`,
           onSelect: () => setSetting('lcd', nextOf(LCD_KEYS, s.lcd)),
+        },
+        {
+          label: `본체 색: ${(BODY_COLORS.find((b) => b.key === s.body) ?? BODY_COLORS[0]).name}`,
+          onSelect: () => setSetting('body', nextOf(BODY_KEYS, s.body)),
         },
       ]}
     />

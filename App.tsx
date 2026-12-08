@@ -70,6 +70,7 @@ export default function App() {
         <Phone
           fold={fold}
           lcdTheme={settings.lcd}
+          body={settings.body}
           outer={(dots) => <OuterDisplay dots={dots} now={outer.now} unread={outer.unread} />}
           lampOn={outer.lampOn}
           onOpen={openPhone}

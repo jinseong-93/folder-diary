@@ -20,4 +20,7 @@ if (process.argv.length <= 2) {
   // 액정 색을 바꾼 화면 (메뉴를 열어 반전 줄도 함께 본다)
   console.log('-- 액정 색: 파랑');
   check(shot(['softLeft'], { 'settings.v1': JSON.stringify({ lcd: 'blue' }) }), ['theme:blue']);
+  console.log('-- 본체 색: 분홍, 민트(닫힌 폰)');
+  check(shot(['softLeft'], { 'settings.v1': JSON.stringify({ body: 'pink' }) }), ['body:pink']);
+  check(shot(['long:end', 'wait:600'], { 'settings.v1': JSON.stringify({ body: 'mint' }) }), ['closed', 'body:mint']);
 }

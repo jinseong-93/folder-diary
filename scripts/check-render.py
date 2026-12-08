@@ -1,7 +1,8 @@
 # 화면 검사: render_integer_scale, render_safe_area, render_palette_only, render_lcd_no_overflow
-# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>' [closed] [theme:<이름>]
+# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>' [closed] [theme:<이름>] [body:<이름>]
 #   closed: 닫힌 폰을 닫힌 폰 그림과 비교하고, 액정 대신 바깥 액정을 본다 (램프는 깜빡여서 뺀다)
 #   theme:<이름>: 그 액정 색으로 바꾼 화면
+#   body:<이름>: 그 본체 색으로 바꾼 화면. 원본 그림에 scripts/body-themes.json의 색 표를 적용해 비교한다
 import json
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ EXTRA = sys.argv[3:]
 CLOSED = "closed" in EXTRA
 # theme:<이름> 액정 색을 바꾼 화면. 액정 안쪽 전체를 앱이 칠하므로 안쪽 사각형을 액정으로 보고, 그 테마 색만 허용한다
 THEME = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("theme:")), "green")
+BODY = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("body:")), "silver")
 FOLD = json.loads((ROOT / "scripts/fold.json").read_text(encoding="utf-8"))
 THEMES = json.loads((ROOT / "scripts/lcd-themes.json").read_text(encoding="utf-8"))
 T = THEMES["themes"][THEME]
@@ -41,6 +43,10 @@ def load_source():
             r, g, b = px[x, y]
             if abs(r - BG[0]) <= 6 and abs(g - BG[1]) <= 6 and abs(b - BG[2]) <= 6:
                 px[x, y] = BG
+    body_map = {C(a): C(b) for a, b in json.loads((ROOT / "scripts/body-themes.json").read_text(encoding="utf-8"))[BODY]["map"].items()}
+    for y in range(im.height):
+        for x in range(im.width):
+            px[x, y] = body_map.get(px[x, y], px[x, y])
     return im
 
 
