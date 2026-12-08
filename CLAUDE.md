@@ -44,11 +44,11 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 ### 화면과 그림
 - 앱은 **새 폰 그림(v3, 86×182도트)**을 쓴다. Gemini로 뽑은 그림(`design/source/gemini-phone-v3.webp`)을 `scripts/make-phone-v3.py`가 도트 격자로 정리해 그림(`design/pixel/phone-open-v3@1x.png`)과 좌표(`src/phone/layout.generated.ts`, `scripts/layout.json`)를 함께 만든다. 좌표를 손으로 고치지 말고 스크립트를 고친다. — 이유: 그림과 터치 영역이 어긋나지 않게. 직접 코드로 찍은 v2는 납작하고 품질이 낮다는 피드백으로 바꿨다(2026-12-02).
 - 폰 이미지는 **정수배, 최근접 이웃 방식으로만** 확대한다. 배율은 폰 전체가 노치·홈 바를 뺀 영역에 들어가는 가장 큰 정수배(아이폰 미니 12배). 폰을 잘라 보이지 않는다. — 이유: 소수배나 보간은 픽셀을 들쭉날쭉하거나 흐리게 만든다. 위아래를 자르니 이상하다는 피드백(2026-12-01)이 있었다.
-- 색은 **폰 그림(v3)에 있는 색과 액정 글자색(#34420e, #e8ee8c)만** 쓴다. — 이유: 다른 색이 섞이면 폰 그림과 따로 논다.
+- 색은 **폰 그림(v3)에 있는 색과 액정 글자색(#34420e, #e8ee8c)만** 쓴다. 예외는 설정의 액정 색·본체 색뿐이고, 스크립트가 만든 표(`lcdThemes.generated.ts`, `body-themes.json`)에서만 가져온다. — 이유: 다른 색이 섞이면 폰 그림과 따로 논다.
 - 노치·다이내믹 아일랜드와 홈 바 자리(안전 영역 밖)에는 폰을 그리지 않는다 (`react-native-safe-area-context`). — 이유: 시계·배터리 표시와 겹친다.
 - 작은 그림(아이콘, 편지봉투)은 **Python으로 1x 격자에 직접 픽셀을 찍어** 만든다. 그림자 → 덩어리 → 음영 → 외곽선 순서로 찍는다. — 이유: 손으로 대충 그리거나 큰 그림을 줄이면 외곽선이 뭉개진다.
 - 이미지 생성 AI 결과는 **바로 넣지 않고** 1x 격자에 맞춰 다시 만든다. — 이유: 픽셀 크기가 들쭉날쭉하고 워터마크가 남는다.
-- 글꼴은 갈무리만 쓴다. 액정은 Galmuri7, **글꼴 1픽셀 = 액정 도트 1칸**. 액정 도트는 폰 그림 도트와 따로인 촘촘한 격자(`LCD_DOTS` 100×66)이고, 한 칸 크기는 액정에 들어가는 가장 큰 물리 픽셀 정수(아이폰 미니 7px). 한 줄 한글 12자, 본문 4줄. 줄 수·폭은 `Lcd.tsx`의 `LINE_COUNT`, `BODY_LINES`, `TEXT_WIDTH`를 쓰고 숫자로 박지 않는다. 글자는 `src/lcd/Lcd.tsx`의 부품으로만 그린다. — 이유: 실제 폴더폰도 액정 도트가 몸체보다 촘촘했고, 폰 그림 도트 크기와 상관없이 글자 크기를 정할 수 있다(2026-12-02 사용자 결정). 갈무리는 SIL OFL이라 앱에 넣을 수 있다.
+- 글꼴은 갈무리만 쓴다. 액정은 Galmuri7, **글꼴 1픽셀 = 액정 도트 1칸**. 액정 도트는 폰 그림 도트와 따로인 촘촘한 격자(`LCD_DOTS` 보통 100×66, 글자 크게 87×57)이고, 한 칸 크기는 액정에 들어가는 가장 큰 물리 픽셀 정수(아이폰 미니 7px). 한 줄 한글 12자, 본문 4줄. 줄 수·폭은 `Lcd.tsx`의 `LINE_COUNT`, `BODY_LINES`, `TEXT_WIDTH`를 쓰고 숫자로 박지 않는다. 이 값은 글자 크기 설정으로 바뀌므로 모듈 맨 위에서 계산해 두지 말고 그릴 때 읽는다(테스트가 잡는다). 글자는 `src/lcd/Lcd.tsx`의 부품으로만 그린다. — 이유: 실제 폴더폰도 액정 도트가 몸체보다 촘촘했고, 폰 그림 도트 크기와 상관없이 글자 크기를 정할 수 있다(2026-12-02 사용자 결정). 갈무리는 SIL OFL이라 앱에 넣을 수 있다.
 - 폰 이미지는 `assets/phone/`의 미리 키운 파일만 쓴다. 1x 원본을 고치면 `python3 scripts/make-phone-assets.py`로 다시 만든다. — 이유: 기기가 확대하면 보간으로 흐려진다.
 
 ### 연출
@@ -70,7 +70,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 
 바뀐 내용과 이름이 겹치는 검사만 돌린다. 그림·문서만 바뀌면 P0만, 입력기·저장 코드가 바뀌면 P1까지. 전체 검사는 사용자가 정할 때만 돌린다.
 
-- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates, lock_flow, key_labels_measured (jest). P0만은 `npm run test:p0`
+- `npm test` — input_*, data_save_load, message_locked_until_arrival, arrival_dates, lock_flow, data_export, key_labels_measured (jest). P0만은 `npm run test:p0`
 - `npm run build:web && npm run check:render` — render_* 네 가지 (웹 스크린샷)
 - `npm run build:web && npm run perf:keys` — perf_key_latency, `docs/qa/key-latency.md`에 한 줄 추가
 - `npm run build:web && npm run check:spam` — input_spam_no_freeze
@@ -88,6 +88,7 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 | P1 | `render_lcd_no_overflow` | 액정 글자가 액정 밖으로 넘치지 않는다 (글자 크기 2단계 모두) |
 | P1 | `render_palette_only` | 화면에 디자인 스펙 밖의 색이 없다 |
 | P1 | `render_safe_area` | 보여 줄 부분 위쪽(노치 자리)에는 배경만 있다 |
+| P1 | `data_export` | 백업 텍스트에 일기·도착한 문자는 들어가고 도착 전 문자의 내용은 들어가지 않는다 |
 | P1 | `input_emoji_blocked` | 요즘 이모지는 입력되지 않고 허용된 특수문자만 들어간다 |
 | P1 | `input_spam_no_freeze` | 통화 키·왼쪽 소프트키를 막 눌러도 화면이 1초 넘게 그대로 멈춰 있지 않다 (키를 막는 구간은 짧게, 아무 일도 안 하는 키에는 안내를 띄운다) |
 | P1 | `perf_key_latency` | 키를 누른 뒤 글자가 보일 때까지의 시간을 재서 날짜와 함께 기록한다 |

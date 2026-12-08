@@ -14,6 +14,11 @@ import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, LCD_DOTS, PHONE_H, PHONE_W, VIEW,
 
 export const BG_COLOR = '#e3cbb3';
 const FRAME_NAMES = Object.keys(PHONE_BODIES.silver) as FoldFrame[];
+/**
+ * 액정 색별 글자색 묶음. 렌더마다 새로 만들면 키를 누를 때마다(눌림 표시로 폰이 다시 그려짐)
+ * 액정 안 글자가 모두 다시 그려져 키 반응이 약 2ms 느려졌다(2026-12-08 perf_key_latency).
+ */
+const INKS: Record<string, { ink: string; inverse: string }> = Object.fromEntries(Object.entries(LCD_THEMES).map(([k, t]) => [k, { ink: t.ink, inverse: t.inverse }]));
 const LONG_PRESS_MS = 600;
 /** 아주 빠른 탭도 눌림이 보이도록 최소 이만큼은 어둡게 둔다 */
 const MIN_PRESSED_MS = 80;
@@ -60,7 +65,7 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
   const frames = PHONE_BODIES[body as keyof typeof PHONE_BODIES] ?? PHONE_BODIES.silver;
   const theme = LCD_THEMES[lcdTheme] ?? LCD_THEMES.green;
   const paint = lcdTheme !== 'green' && !!LCD_THEMES[lcdTheme];
-  const ink = { ink: theme.ink, inverse: theme.inverse };
+  const ink = INKS[lcdTheme] ?? INKS.green;
   const open = fold === 'open';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
