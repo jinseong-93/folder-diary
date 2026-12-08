@@ -1,5 +1,6 @@
 # 화면 검사: render_integer_scale, render_safe_area, render_palette_only, render_lcd_no_overflow
-# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>'
+# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>' [closed]
+#   closed: 닫힌 폰을 닫힌 폰 그림과 비교하고, 액정 대신 바깥 액정을 본다 (램프는 깜빡여서 뺀다)
 import json
 import sys
 from pathlib import Path
@@ -11,14 +12,17 @@ BG = (0xE3, 0xCB, 0xB3)
 # 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v3.py)
 LAYOUT = json.loads((ROOT / "scripts/layout.json").read_text(encoding="utf-8"))
 PW, PH = LAYOUT["phone"]["w"], LAYOUT["phone"]["h"]
-LCD = tuple(LAYOUT["lcd"][k] for k in "xywh")
+CLOSED = len(sys.argv) > 3 and sys.argv[3] == "closed"
+FOLD = json.loads((ROOT / "scripts/fold.json").read_text(encoding="utf-8"))
+LCD = tuple((FOLD["outerLcd"] if CLOSED else LAYOUT["lcd"])[k] for k in "xywh")
+SOURCE = "phone-closed-v3" if CLOSED else "phone-open-v3"
 VIEW = (0, 0, PW, PH)  # 새 폰은 전체를 보여 준다
 TEXT = (0x34, 0x42, 0x0E)
 TEXT_INV = (0xE8, 0xEE, 0x8C)
 
 
 def load_source():
-    im = Image.open(ROOT / "design/pixel/phone-open-v3@1x.png").convert("RGB")
+    im = Image.open(ROOT / f"design/pixel/{SOURCE}@1x.png").convert("RGB")
     px = im.load()
     for y in range(im.height):
         for x in range(im.width):
@@ -29,7 +33,8 @@ def load_source():
 
 
 # 숫자 키 옆 글자 자리: 앱이 글자를 그리는 곳이라 원본과 비교하지 않는다
-LABEL_ZONES = [tuple(b[k] for k in "xywh") for b in LAYOUT["labelBox"].values()]
+# 닫힌 폰은 키 글자 대신 수신 램프(깜빡임) 자리
+LABEL_ZONES = [tuple(FOLD["lamp"][k] for k in "xywh")] if CLOSED else [tuple(b[k] for k in "xywh") for b in LAYOUT["labelBox"].values()]
 
 
 def in_lcd(sx, sy):

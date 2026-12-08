@@ -1,4 +1,4 @@
-// 앱 진입점: 글꼴을 불러온 뒤 폰을 띄우고, 키 입력을 버튼음·진동과 함께 액정 화면에 넘긴다.
+// 앱 진입점: 글꼴을 불러온 뒤 닫힌 폰을 띄워 폴더를 열고, 키 입력을 버튼음·진동과 함께 액정 화면에 넘긴다.
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -7,9 +7,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ArrivalWatcher from './src/arrival/ArrivalWatcher';
 import { loadSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
-import { keyFeedback } from './src/feedback';
+import { flipFeedback, keyFeedback } from './src/feedback';
 import { FONT_FAMILY } from './src/lcd/Lcd';
 import Navigator, { type KeyEvent } from './src/nav/Navigator';
+import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './src/phone/fold';
+import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
 import Phone, { BG_COLOR } from './src/phone/Phone';
 import RiskTestScreen from './src/prototype/RiskTestScreen';
 import { ROOT_SCREEN, SCREENS } from './src/screens';
@@ -28,18 +30,57 @@ export default function App() {
     loadSettings();
   }, []);
 
+  // 폴더: 켜면 닫힌 폰으로 시작해 잠깐 뒤 열린다. 종료 키를 길게 누르면 닫히고, 닫힌 폰을 누르면 열린다.
+  const [fold, setFold] = useState<FoldFrame>('closed');
+  const foldRef = useRef<FoldFrame>('closed');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const play = useCallback((frames: FoldFrame[]) => {
+    if (timer.current) clearTimeout(timer.current);
+    const step = (i: number) => {
+      foldRef.current = frames[i];
+      setFold(frames[i]);
+      if (i === frames.length - 1) {
+        timer.current = null;
+        flipFeedback(frames[i] === 'open');
+        return;
+      }
+      timer.current = setTimeout(() => step(i + 1), FOLD_STEP_MS);
+    };
+    step(0);
+  }, []);
+  const openPhone = useCallback(() => {
+    if (foldRef.current === 'closed' && !timer.current) play(OPEN_FRAMES.slice(1));
+  }, [play]);
+  const closePhone = useCallback(() => {
+    if (foldRef.current === 'open' && !timer.current) play([...OPEN_FRAMES].reverse().slice(1));
+  }, [play]);
+  useEffect(() => {
+    if (!fontsLoaded) return;
+    const id = setTimeout(openPhone, LAUNCH_CLOSED_MS);
+    return () => clearTimeout(id);
+  }, [fontsLoaded, openPhone]);
+  const outer = useOuterInfo(fold === 'closed');
+
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG_COLOR }} />;
   if (riskTest) return <RiskTestScreen onClose={() => setRiskTest(false)} />;
   return (
     <SafeAreaProvider>
       <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
         <Phone
+          fold={fold}
+          outer={(dots) => <OuterDisplay dots={dots} now={outer.now} unread={outer.unread} />}
+          lampOn={outer.lampOn}
+          onOpen={openPhone}
           onKeyDown={(key) => {
             keyFeedback(key);
             dispatchRef.current?.({ key, type: 'down' });
           }}
           onKeyUp={(key) => dispatchRef.current?.({ key, type: 'up' })}
-          onKeyLong={(key) => dispatchRef.current?.({ key, type: 'long' })}
+          onKeyLong={(key) => {
+            // 종료 키 길게 = 폴더 닫기 (짧게 누를 때 이미 대기화면으로 돌아가 있다)
+            if (key === 'end') closePhone();
+            else dispatchRef.current?.({ key, type: 'long' });
+          }}
         >
           <Navigator screens={SCREENS} root={ROOT_SCREEN} bindDispatch={bindDispatch}>
             <ArrivalWatcher />

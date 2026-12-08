@@ -28,6 +28,7 @@ const LIMIT_MS = 1000;
   });
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('[data-testid="phone"]');
+  await page.waitForSelector('[data-testid="lcd"]'); // 켤 때 폴더가 다 열릴 때까지
   const tap = (id) =>
     page.evaluate((id) => {
       const el = document.querySelector(`[data-testid="key-${id}"]`);

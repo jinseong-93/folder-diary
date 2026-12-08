@@ -42,6 +42,7 @@ function serve() {
   }
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('[data-testid="phone"]');
+  await page.waitForSelector('[data-testid="lcd"]'); // 켤 때 폴더가 다 열릴 때까지
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   for (const step of steps) {

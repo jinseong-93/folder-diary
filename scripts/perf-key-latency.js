@@ -26,6 +26,7 @@ const OUT = path.join(__dirname, '..', 'docs', 'qa', 'key-latency.md');
   });
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('[data-testid="phone"]');
+  await page.waitForSelector('[data-testid="lcd"]'); // 켤 때 폴더가 다 열릴 때까지
   await page.evaluate(() => document.fonts.ready);
   const press = (id) =>
     page.evaluate((id) => {

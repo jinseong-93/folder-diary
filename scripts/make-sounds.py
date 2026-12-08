@@ -60,4 +60,20 @@ save("send-done.wav", tone(880, 90) + silence(30) + tone(1320, 140))
 # 미래 문자 도착(가장 강한 연출): 직접 지은 짧은 네 음을 두 번. 당시 문자 수신음 느낌, 특정 벨소리를 본뜨지 않음
 phrase = tone(1319, 80) + silence(30) + tone(1047, 80) + silence(30) + tone(1568, 80) + silence(30) + tone(2093, 160)
 save("receive.wav", phrase + silence(160) + phrase)
+
+
+def click(ms=12, vol=0.5, seed=1):
+    """딸깍: 짧은 잡음 터짐이 빠르게 사그라든다 (플라스틱 부딪히는 소리)"""
+    n = int(RATE * ms / 1000)
+    x, out = seed, []
+    for i in range(n):
+        x = (x * 1103515245 + 12345) & 0x7FFFFFFF  # 정해진 잡음 (매번 같은 파일)
+        out.append(vol * (x / 0x3FFFFFFF - 1) * (1 - i / n) ** 3)
+    return out
+
+
+# 폴더 열림: 걸쇠가 풀리는 작은 딸깍 + 끝까지 열려 걸리는 큰 딸깍
+save("flip-open.wav", click(8, 0.25, 3) + silence(55) + click(16, 0.6, 7))
+# 폴더 닫힘: 낮고 둔한 탁 한 번
+save("flip-close.wav", [a * 0.8 + b for a, b in zip(click(26, 0.55, 11), tone(180, 26, 0.18, 20, 300))])
 print("ok")

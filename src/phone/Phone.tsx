@@ -1,30 +1,17 @@
-// 열린 폰을 정수배로 화면에 띄우고, 키 누름을 알려 주고, 액정 영역에 자식 화면을 올린다.
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+// 폰을 정수배로 화면에 띄우고, 키 누름을 알려 주고, 액정 영역에 자식 화면을 올린다. 닫힌 폰에는 바깥 액정과 수신 램프.
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
+import { LAMP, OUTER_LCD } from './fold.generated';
+import type { FoldFrame } from './fold';
+import { PHONE_FRAMES } from './phoneImages.generated';
 import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, LCD_DOTS, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
-const PHONE_IMAGES: Record<number, number> = {
-  2: require('../../assets/phone/phone-open-x2.png'),
-  3: require('../../assets/phone/phone-open-x3.png'),
-  4: require('../../assets/phone/phone-open-x4.png'),
-  5: require('../../assets/phone/phone-open-x5.png'),
-  6: require('../../assets/phone/phone-open-x6.png'),
-  7: require('../../assets/phone/phone-open-x7.png'),
-  8: require('../../assets/phone/phone-open-x8.png'),
-  9: require('../../assets/phone/phone-open-x9.png'),
-  10: require('../../assets/phone/phone-open-x10.png'),
-  11: require('../../assets/phone/phone-open-x11.png'),
-  12: require('../../assets/phone/phone-open-x12.png'),
-  13: require('../../assets/phone/phone-open-x13.png'),
-  14: require('../../assets/phone/phone-open-x14.png'),
-  15: require('../../assets/phone/phone-open-x15.png'),
-  16: require('../../assets/phone/phone-open-x16.png'),
-};
 
 export const BG_COLOR = '#e3cbb3';
+const FRAME_NAMES = Object.keys(PHONE_FRAMES) as FoldFrame[];
 const LONG_PRESS_MS = 600;
 /** 아주 빠른 탭도 눌림이 보이도록 최소 이만큼은 어둡게 둔다 */
 const MIN_PRESSED_MS = 80;
@@ -51,9 +38,18 @@ type Props = {
   onKeyUp?: (key: KeyId) => void;
   /** 600ms 이상 누르고 있으면 한 번 불린다 */
   onKeyLong?: (key: KeyId) => void;
+  /** 지금 보여 줄 폴더 그림 (기본 open). open이 아니면 액정 화면은 숨기고 키는 받지 않는다 */
+  fold?: FoldFrame;
+  /** 닫힌 폰의 바깥 액정 내용. 바깥 액정 도트 크기를 받는다 */
+  outer?: (dots: { w: number; h: number }) => ReactNode;
+  /** 수신 램프 켜짐 */
+  lampOn?: boolean;
+  /** 닫힌 폰을 눌렀을 때 */
+  onOpen?: () => void;
 };
 
-export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props) {
+export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen }: Props) {
+  const open = fold === 'open';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const availH = height - insets.top - insets.bottom;
@@ -71,6 +67,18 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
   const labelLp = Math.min(k, ...labels.map(([id, lines]) => labelFit(id, lines, k)));
   const longTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const downAt = useRef(0);
+  // 키를 누른 채 폴더가 닫히면 키가 사라져 손을 떼는 이벤트가 오지 않는다. 길게 누르기 시계를 멈춘다.
+  useEffect(() => {
+    if (open) return;
+    if (longTimer.current) clearTimeout(longTimer.current);
+    longTimer.current = null;
+  }, [open]);
+  // 닫히는 순간 눌림 표시도 지운다 (그리는 중에 앞 상태와 비교해 맞추는 방식)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setPressed(null);
+  }
 
   // 보여 줄 부분을 노치·홈 바 사이 가운데에 두되, 위치도 물리 픽셀 경계에 맞춘다. 반 픽셀에 놓이면 전체가 흐려진다.
   const phoneW = PHONE_W * cell;
@@ -96,21 +104,33 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong }: Props
     <View style={styles.screen}>
       <View style={{ position: 'absolute', left: offsetX, top: offsetY, width: viewW, height: viewH, overflow: 'hidden' }} testID="phone-view">
         <View style={{ position: 'absolute', left: -VIEW.x * cell, top: -VIEW.y * cell, width: phoneW, height: phoneH }} testID="phone">
-          <Image source={PHONE_IMAGES[k]} style={[{ width: phoneW, height: phoneH }, webPixelated]} />
+          {/* 폴더 그림을 모두 미리 올려 두고 지금 그림만 보인다. 바꿀 때 불러오느라 빈 화면이 끼지 않게 */}
+          {FRAME_NAMES.map((f) => (
+            <Image
+              key={f}
+              source={PHONE_FRAMES[f][k]}
+              style={[styles.abs, { left: 0, top: 0, width: phoneW, height: phoneH, opacity: f === fold ? 1 : 0 }, webPixelated]}
+            />
+          ))}
+          {/* 닫혀 있어도 액정 화면은 그대로 두고 숨기기만 한다 (쓰던 글·화면 쌓기가 남도록) */}
           <View
-            style={[styles.abs, styles.lcd, { left: lcdLeft, top: lcdTop, width: (LCD_DOTS.w * lcdPx) / pr, height: (LCD_DOTS.h * lcdPx) / pr }]}
+            style={[styles.abs, styles.lcd, { left: lcdLeft, top: lcdTop, width: (LCD_DOTS.w * lcdPx) / pr, height: (LCD_DOTS.h * lcdPx) / pr }, !open && styles.hidden]}
             testID="lcd"
           >
             <CellContext.Provider value={lcdPx / pr}>{children}</CellContext.Provider>
           </View>
-          {labels.map(([id, lines]) => (
+          {fold === 'closed' ? (
+            <Closed k={k} pr={pr} lcdPx={lcdPx} outer={outer} lampOn={lampOn} onOpen={onOpen} />
+          ) : null}
+          {open && labels.map(([id, lines]) => (
             <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
           ))}
-          {pressed &&
+          {open &&
+            pressed &&
             KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
               <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
             ))}
-          {KEY_AREAS.map((a) => {
+          {open && KEY_AREAS.map((a) => {
             const down = () => {
               downAt.current = nowMs();
               setPressed(a.id);
@@ -191,6 +211,31 @@ function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: num
   );
 }
 
+/** 닫힌 폰: 바깥 액정(앱이 준 내용), 수신 램프, 폰 어디를 눌러도 열림 */
+function Closed({ k, pr, lcdPx, outer, lampOn, onOpen }: { k: number; pr: number; lcdPx: number; outer?: Props['outer']; lampOn?: boolean; onOpen?: () => void }) {
+  // 바깥 액정도 안쪽 액정과 같은 도트 크기로, 물리 픽셀 경계에 맞춰 가운데에
+  const dots = { w: Math.floor((OUTER_LCD.w * k) / lcdPx), h: Math.floor((OUTER_LCD.h * k) / lcdPx) };
+  const left = (OUTER_LCD.x * k + Math.floor((OUTER_LCD.w * k - dots.w * lcdPx) / 2)) / pr;
+  const top = (OUTER_LCD.y * k + Math.floor((OUTER_LCD.h * k - dots.h * lcdPx) / 2)) / pr;
+  const cell = k / pr;
+  const press = onOpen ? (IS_WEB ? { onPointerDown: onOpen } : { onTouchStart: onOpen }) : {};
+  return (
+    <>
+      <View style={[styles.abs, styles.lcd, { left, top, width: (dots.w * lcdPx) / pr, height: (dots.h * lcdPx) / pr }]} testID="outer-lcd">
+        <CellContext.Provider value={lcdPx / pr}>{outer?.(dots)}</CellContext.Provider>
+      </View>
+      {lampOn ? (
+        <View
+          testID="lamp-on"
+          pointerEvents="none"
+          style={[styles.abs, styles.lamp, { left: LAMP.x * cell, top: LAMP.y * cell, width: LAMP.w * cell, height: LAMP.h * cell }]}
+        />
+      ) : null}
+      <View testID="phone-closed" style={[styles.abs, { left: 0, top: 0, width: PHONE_W * cell, height: PHONE_H * cell }]} {...press} />
+    </>
+  );
+}
+
 /**
  * 키는 손가락이 닿는 즉시 반응해야 한다.
  * 아이폰: 터치 이벤트(onTouchStart). 포인터 이벤트(onPointerDown)는 아이폰에서 오지 않았다(2026-12-01 확인).
@@ -205,6 +250,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: BG_COLOR },
   abs: { position: 'absolute' },
   lcd: { overflow: 'hidden' },
+  hidden: { display: 'none' },
+  // 수신 램프 켜짐: v3 그림의 초록(통화 키 색)
+  lamp: { backgroundColor: '#48a277' },
   // 키 눌림: 폰 윤곽선 색(#413d4a)을 옅게 덮어 어둡게 보이게 한다.
   pressed: { backgroundColor: 'rgba(65, 61, 74, 0.28)' },
   label: { position: 'absolute', fontFamily: 'Galmuri7', color: '#413d4a', includeFontPadding: false },

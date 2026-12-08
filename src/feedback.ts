@@ -6,6 +6,8 @@ const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
 const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
 const sendDone = createAudioPlayer(require('../assets/sounds/send-done.wav'));
 const receive = createAudioPlayer(require('../assets/sounds/receive.wav'));
+const flipOpen = createAudioPlayer(require('../assets/sounds/flip-open.wav'));
+const flipClose = createAudioPlayer(require('../assets/sounds/flip-close.wav'));
 
 let audioReady = false;
 function ensureAudioMode() {
@@ -72,4 +74,10 @@ export function receiveFeedback() {
   for (const ms of [350, 700]) {
     setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), ms);
   }
+}
+
+/** 폴더가 끝까지 열리거나 닫힌 순간: 딸깍 + 중간 진동 (연출 강도 "중요") */
+export function flipFeedback(open: boolean) {
+  play(open ? flipOpen : flipClose);
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 }
