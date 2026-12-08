@@ -2,6 +2,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InkContext } from '../lcd/Lcd';
+import { LCD_INNER, LCD_SHADE_RUNS, LCD_THEMES } from '../lcd/lcdThemes.generated';
 import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
 import { LAMP, OUTER_LCD } from './fold.generated';
@@ -46,9 +48,14 @@ type Props = {
   lampOn?: boolean;
   /** 닫힌 폰을 눌렀을 때 */
   onOpen?: () => void;
+  /** 액정 색 (src/lcd/lcdThemes.generated.ts의 이름). 기본은 폰 그림 그대로 */
+  lcdTheme?: string;
 };
 
-export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen }: Props) {
+export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen, lcdTheme = 'green' }: Props) {
+  const theme = LCD_THEMES[lcdTheme] ?? LCD_THEMES.green;
+  const paint = lcdTheme !== 'green' && !!LCD_THEMES[lcdTheme];
+  const ink = { ink: theme.ink, inverse: theme.inverse };
   const open = fold === 'open';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -112,15 +119,30 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
               style={[styles.abs, { left: 0, top: 0, width: phoneW, height: phoneH, opacity: f === fold ? 1 : 0 }, webPixelated]}
             />
           ))}
+          {/* 액정 색: 폰 그림의 액정 안쪽을 테마 바탕색으로 덮고, 그늘 칸은 같은 비율로 어둡게 */}
+          {paint && open ? (
+            <View pointerEvents="none" style={[styles.abs, { left: LCD_INNER.x * cell, top: LCD_INNER.y * cell, width: LCD_INNER.w * cell, height: LCD_INNER.h * cell, backgroundColor: theme.screen }]}>
+              {LCD_SHADE_RUNS.map(([x, y, len, shade], i) => (
+                <View
+                  key={i}
+                  style={[styles.abs, { left: (x - LCD_INNER.x) * cell, top: (y - LCD_INNER.y) * cell, width: len * cell, height: cell, backgroundColor: theme.shades[shade] }]}
+                />
+              ))}
+            </View>
+          ) : null}
           {/* 닫혀 있어도 액정 화면은 그대로 두고 숨기기만 한다 (쓰던 글·화면 쌓기가 남도록) */}
           <View
             style={[styles.abs, styles.lcd, { left: lcdLeft, top: lcdTop, width: (LCD_DOTS.w * lcdPx) / pr, height: (LCD_DOTS.h * lcdPx) / pr }, !open && styles.hidden]}
             testID="lcd"
           >
-            <CellContext.Provider value={lcdPx / pr}>{children}</CellContext.Provider>
+            <InkContext.Provider value={ink}>
+              <CellContext.Provider value={lcdPx / pr}>{children}</CellContext.Provider>
+            </InkContext.Provider>
           </View>
           {fold === 'closed' ? (
-            <Closed k={k} pr={pr} lcdPx={lcdPx} outer={outer} lampOn={lampOn} onOpen={onOpen} />
+            <InkContext.Provider value={ink}>
+              <Closed k={k} pr={pr} lcdPx={lcdPx} outer={outer} lampOn={lampOn} onOpen={onOpen} screen={paint ? theme.screen : undefined} />
+            </InkContext.Provider>
           ) : null}
           {open && labels.map(([id, lines]) => (
             <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
@@ -212,7 +234,9 @@ function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: num
 }
 
 /** 닫힌 폰: 바깥 액정(앱이 준 내용), 수신 램프, 폰 어디를 눌러도 열림 */
-function Closed({ k, pr, lcdPx, outer, lampOn, onOpen }: { k: number; pr: number; lcdPx: number; outer?: Props['outer']; lampOn?: boolean; onOpen?: () => void }) {
+type ClosedProps = { k: number; pr: number; lcdPx: number; outer?: Props['outer']; lampOn?: boolean; onOpen?: () => void; screen?: string };
+
+function Closed({ k, pr, lcdPx, outer, lampOn, onOpen, screen }: ClosedProps) {
   // 바깥 액정도 안쪽 액정과 같은 도트 크기로, 물리 픽셀 경계에 맞춰 가운데에
   const dots = { w: Math.floor((OUTER_LCD.w * k) / lcdPx), h: Math.floor((OUTER_LCD.h * k) / lcdPx) };
   const left = (OUTER_LCD.x * k + Math.floor((OUTER_LCD.w * k - dots.w * lcdPx) / 2)) / pr;
@@ -221,6 +245,9 @@ function Closed({ k, pr, lcdPx, outer, lampOn, onOpen }: { k: number; pr: number
   const press = onOpen ? (IS_WEB ? { onPointerDown: onOpen } : { onTouchStart: onOpen }) : {};
   return (
     <>
+      {screen ? (
+        <View style={[styles.abs, { left: OUTER_LCD.x * cell, top: OUTER_LCD.y * cell, width: OUTER_LCD.w * cell, height: OUTER_LCD.h * cell, backgroundColor: screen }]} />
+      ) : null}
       <View style={[styles.abs, styles.lcd, { left, top, width: (dots.w * lcdPx) / pr, height: (dots.h * lcdPx) / pr }]} testID="outer-lcd">
         <CellContext.Provider value={lcdPx / pr}>{outer?.(dots)}</CellContext.Provider>
       </View>

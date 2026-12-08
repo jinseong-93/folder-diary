@@ -1,5 +1,5 @@
 // 액정 안에 갈무리7 글자를 폰 픽셀 격자에 맞춰 그리는 부품들.
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LCD_DOTS } from '../phone/layout';
 import { useCell } from '../phone/Phone';
@@ -8,6 +8,10 @@ import type { Sprite } from './sprites.generated';
 
 export const LCD_INK = '#34420e';
 export const LCD_INK_INVERSE = '#e8ee8c';
+
+/** 지금 액정 색(설정)의 글자색과 반전 글자색. 폰이 액정마다 알려 준다 */
+export const InkContext = createContext({ ink: LCD_INK, inverse: LCD_INK_INVERSE });
+const useInk = () => useContext(InkContext);
 export const FONT_FAMILY = 'Galmuri7';
 
 /** 액정 안의 줄 배치 (칸 단위). 한 줄은 10칸, 글자는 줄 위에서 1칸 아래부터 7칸 높이. */
@@ -37,6 +41,7 @@ type TextProps = {
  */
 export function LcdText({ x, y, children, inverse }: TextProps) {
   const cell = useCell();
+  const ink = useInk();
   return (
     <Text
       numberOfLines={1}
@@ -48,7 +53,7 @@ export function LcdText({ x, y, children, inverse }: TextProps) {
           fontSize: 8 * cell,
           lineHeight: 9 * cell,
           height: 9 * cell,
-          color: inverse ? LCD_INK_INVERSE : LCD_INK,
+          color: inverse ? ink.inverse : ink.ink,
         },
       ]}
     >
@@ -58,10 +63,11 @@ export function LcdText({ x, y, children, inverse }: TextProps) {
 }
 
 /** 칸 단위 사각형. 반전 줄 바탕, 커서, 구분선 등에 쓴다. */
-export function LcdBox({ x, y, w, h, color = LCD_INK, children }: { x: number; y: number; w: number; h: number; color?: string; children?: ReactNode }) {
+export function LcdBox({ x, y, w, h, color, children }: { x: number; y: number; w: number; h: number; color?: string; children?: ReactNode }) {
   const cell = useCell();
+  const ink = useInk();
   return (
-    <View style={[styles.abs, { left: x * cell, top: y * cell, width: w * cell, height: h * cell, backgroundColor: color }]}>
+    <View style={[styles.abs, { left: x * cell, top: y * cell, width: w * cell, height: h * cell, backgroundColor: color ?? ink.ink }]}>
       {children}
     </View>
   );
@@ -104,10 +110,11 @@ export function SoftKeys({ left, center, right }: { left?: string; center?: stri
 
 /** 1비트 스프라이트를 칸 좌표 (x, y)에 그린다. scale은 정수배(도트 하나를 scale×scale칸으로). */
 export function LcdSprite({ sprite, x, y, scale = 1, inverse }: { sprite: Sprite; x: number; y: number; scale?: number; inverse?: boolean }) {
+  const ink = useInk();
   return (
     <>
       {sprite.runs.map(([rx, ry, len], i) => (
-        <LcdBox key={i} x={x + rx * scale} y={y + ry * scale} w={len * scale} h={scale} color={inverse ? LCD_INK_INVERSE : LCD_INK} />
+        <LcdBox key={i} x={x + rx * scale} y={y + ry * scale} w={len * scale} h={scale} color={inverse ? ink.inverse : ink.ink} />
       ))}
     </>
   );

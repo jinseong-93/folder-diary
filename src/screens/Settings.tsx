@@ -1,8 +1,13 @@
-// 설정: 키보드, 도착 알림, 수신음. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
+// 설정: 키보드, 도착 알림, 수신음, 액정 색. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
 import { syncArrivalNotices } from '../arrival/notify';
 import { setSetting, useSettings } from '../data/settings';
 import { previewRingtone, RINGTONES } from '../feedback';
+import { LCD_THEMES } from '../lcd/lcdThemes.generated';
 import NumberMenu from '../lcd/NumberMenu';
+
+const LCD_KEYS = Object.keys(LCD_THEMES);
+/** 목록에서 다음 값 (끝이면 처음으로) */
+const nextOf = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
 
 export default function Settings() {
   const s = useSettings();
@@ -28,6 +33,10 @@ export default function Settings() {
             setSetting('ringtone', next);
             previewRingtone(next);
           },
+        },
+        {
+          label: `액정 색: ${(LCD_THEMES[s.lcd] ?? LCD_THEMES.green).name}`,
+          onSelect: () => setSetting('lcd', nextOf(LCD_KEYS, s.lcd)),
         },
       ]}
     />

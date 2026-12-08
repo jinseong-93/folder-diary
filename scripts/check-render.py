@@ -1,6 +1,7 @@
 # 화면 검사: render_integer_scale, render_safe_area, render_palette_only, render_lcd_no_overflow
-# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>' [closed]
+# 사용: python3 scripts/check-render.py <스크린샷.png> '<shot.js가 출력한 JSON>' [closed] [theme:<이름>]
 #   closed: 닫힌 폰을 닫힌 폰 그림과 비교하고, 액정 대신 바깥 액정을 본다 (램프는 깜빡여서 뺀다)
+#   theme:<이름>: 그 액정 색으로 바꾼 화면
 import json
 import sys
 from pathlib import Path
@@ -12,13 +13,24 @@ BG = (0xE3, 0xCB, 0xB3)
 # 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v3.py)
 LAYOUT = json.loads((ROOT / "scripts/layout.json").read_text(encoding="utf-8"))
 PW, PH = LAYOUT["phone"]["w"], LAYOUT["phone"]["h"]
-CLOSED = len(sys.argv) > 3 and sys.argv[3] == "closed"
+EXTRA = sys.argv[3:]
+CLOSED = "closed" in EXTRA
+# theme:<이름> 액정 색을 바꾼 화면. 액정 안쪽 전체를 앱이 칠하므로 안쪽 사각형을 액정으로 보고, 그 테마 색만 허용한다
+THEME = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("theme:")), "green")
 FOLD = json.loads((ROOT / "scripts/fold.json").read_text(encoding="utf-8"))
-LCD = tuple((FOLD["outerLcd"] if CLOSED else LAYOUT["lcd"])[k] for k in "xywh")
+THEMES = json.loads((ROOT / "scripts/lcd-themes.json").read_text(encoding="utf-8"))
+T = THEMES["themes"][THEME]
+if CLOSED:
+    LCD = tuple(FOLD["outerLcd"][k] for k in "xywh")
+elif THEME != "green":
+    LCD = tuple(THEMES["inner"][k] for k in "xywh")
+else:
+    LCD = tuple(LAYOUT["lcd"][k] for k in "xywh")
 SOURCE = "phone-closed-v3" if CLOSED else "phone-open-v3"
 VIEW = (0, 0, PW, PH)  # 새 폰은 전체를 보여 준다
-TEXT = (0x34, 0x42, 0x0E)
-TEXT_INV = (0xE8, 0xEE, 0x8C)
+C = lambda h: tuple(int(h[i : i + 2], 16) for i in (1, 3, 5))
+TEXT = C(T["ink"])
+TEXT_INV = C(T["inverse"])
 
 
 def load_source():
@@ -109,6 +121,8 @@ def main():
     # render_palette_only: 액정 안 색은 액정 바탕색, 글자색, 반전색, 또는 그 사이 섞인 색만
     # (테두리 1픽셀은 반 픽셀 위상 때문에 액정 틀 색이 섞일 수 있어 뺀다)
     lcd_bg = {sp[x, y] for x in range(LCD[0], LCD[0] + LCD[2]) for y in range(LCD[1], LCD[1] + LCD[3])}
+    if THEME != "green":
+        lcd_bg = {C(T["screen"]), *(C(h) for h in T["shades"])}
     anchors = list(lcd_bg) + [TEXT, TEXT_INV]
     odd = 0
     x0, y0 = left + LCD[0] * k, top + LCD[1] * k

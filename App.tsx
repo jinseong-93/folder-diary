@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ArrivalWatcher from './src/arrival/ArrivalWatcher';
-import { loadSettings } from './src/data/settings';
+import { loadSettings, useSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
 import { flipFeedback, keyFeedback } from './src/feedback';
 import { FONT_FAMILY } from './src/lcd/Lcd';
@@ -60,6 +60,7 @@ export default function App() {
     return () => clearTimeout(id);
   }, [fontsLoaded, openPhone]);
   const outer = useOuterInfo(fold === 'closed');
+  const settings = useSettings();
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: BG_COLOR }} />;
   if (riskTest) return <RiskTestScreen onClose={() => setRiskTest(false)} />;
@@ -68,6 +69,7 @@ export default function App() {
       <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
         <Phone
           fold={fold}
+          lcdTheme={settings.lcd}
           outer={(dots) => <OuterDisplay dots={dots} now={outer.now} unread={outer.unread} />}
           lampOn={outer.lampOn}
           onOpen={openPhone}
