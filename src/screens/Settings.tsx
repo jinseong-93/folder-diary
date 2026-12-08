@@ -1,8 +1,9 @@
-// 설정: 키보드, 도착 알림, 수신음, 액정 색, 본체 색, 글자 크기, 비밀번호. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
+// 설정: 키보드, 도착 알림, 수신음, 액정 색, 본체 색, 글자 크기, 비밀번호, 백업 내보내기. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
 import { useEffect, useState } from 'react';
 import { syncArrivalNotices } from '../arrival/notify';
+import { exportBackup } from '../data/exportText';
 import { setSetting, useSettings } from '../data/settings';
-import { previewRingtone, RINGTONES } from '../feedback';
+import { previewRingtone, RINGTONES, warnFeedback } from '../feedback';
 import { LCD_THEMES } from '../lcd/lcdThemes.generated';
 import NumberMenu from '../lcd/NumberMenu';
 import { canUseBiometric } from '../lock/store';
@@ -63,6 +64,8 @@ export default function Settings() {
         },
         // 잠금이 켜져 있고 기기가 지원할 때만
         ...(s.lock && bio ? [{ label: `Face ID: ${s.faceId ? '켜짐' : '꺼짐'}`, onSelect: () => setSetting('faceId', !s.faceId) }] : []),
+        // 일기와 문자를 텍스트 파일로 (공유 창에서 파일 앱에 저장하거나 보낸다)
+        { label: '백업 내보내기', onSelect: () => exportBackup().catch(() => warnFeedback()) },
       ]}
     />
   );
