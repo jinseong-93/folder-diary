@@ -16,6 +16,7 @@ import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './s
 import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
 import Phone, { BG_COLOR } from './src/phone/Phone';
 import RiskTestScreen from './src/prototype/RiskTestScreen';
+import ShareHost from './src/share/ShareHost';
 import { ROOT_SCREEN, SCREENS } from './src/screens';
 
 
@@ -84,6 +85,8 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <DevContext.Provider value={{ openRiskTest: () => setRiskTest(true) }}>
+        {/* 공유 이미지는 폰 뒤에 그려 찍는다 */}
+        <ShareHost />
         <Phone
           fold={fold}
           lcdTheme={settings.lcd}

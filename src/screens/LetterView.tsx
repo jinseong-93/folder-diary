@@ -1,10 +1,11 @@
-// 도착한 문자 하나 보기: 보낸 날과 내용. 열면 읽음으로 바뀐다. 메뉴에서 삭제.
+// 도착한 문자 하나 보기: 보낸 날과 내용. 열면 읽음으로 바뀐다. 메뉴에서 공유, 삭제.
 import { useEffect, useState } from 'react';
 import { fullDate } from '../data/dates';
 import { deleteLetter, letterText, loadLetters, markRead, type Letter } from '../data/store';
 import { LcdInverseLine, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import TextPage from '../lcd/TextPage';
 import { useNav } from '../nav/Navigator';
+import { shareCard } from '../share/share';
 import { wrapText } from '../text/measure';
 
 export default function LetterView() {
@@ -31,11 +32,13 @@ export default function LetterView() {
       </>
     );
   }
+  const title = letter.from === 'guide' ? '개통 안내' : `${fullDate(letter.createdAt)}의 나`;
   return (
     <TextPage
-      title={letter.from === 'guide' ? '개통 안내' : `${fullDate(letter.createdAt)}의 나`}
+      title={title}
       lines={wrapText(text, TEXT_WIDTH)}
       actions={[
+        { label: '공유', onSelect: () => shareCard({ title, text }) },
         {
           label: '삭제',
           confirm: '삭제할까요?',

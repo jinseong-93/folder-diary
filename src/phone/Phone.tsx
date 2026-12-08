@@ -24,6 +24,8 @@ const nowMs = () => Date.now();
 /** 액정 도트 하나가 몇 pt인지. 액정 안 화면은 이 값으로 좌표를 잡는다. */
 const CellContext = createContext(2);
 export const useCell = () => useContext(CellContext);
+/** 폰 밖에서 액정 부품을 그릴 때(공유 이미지) 도트 크기를 정한다 */
+export const CellProvider = CellContext.Provider;
 
 /**
  * 기기 물리 픽셀 기준 정수 배율. 보여 줄 부분(VIEW)이 노치·홈 바를 뺀 영역에 들어가는 가장 큰 정수배.

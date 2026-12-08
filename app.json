@@ -30,7 +30,8 @@
         {
           "faceIDPermission": "잠금을 Face ID로 풀 때 사용합니다."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "backgroundColor": "#e3cbb3"
   }

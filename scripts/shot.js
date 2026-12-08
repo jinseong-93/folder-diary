@@ -1,6 +1,7 @@
 // 웹 빌드(dist/)를 띄워 아이폰 크기(390×844, 3배 밀도)로 스크린샷을 찍는다.
 // 사용: DPR=2 node scripts/shot.js <출력.png> [키 순서...]  (DPR 기본 3)  예) node scripts/shot.js out.png 4 1 2 call
 //   SEED='{"키":"값"}'로 시작 전에 localStorage(앱 저장소)를 채울 수 있다.
+//   ELEMENT=<testID>를 주면 그 요소만 맨 앞으로 꺼내 찍는다 (예: share-card, 폰 뒤에 그리는 공유 이미지).
 //   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름.
 // 결과로 폰 위치(JSON)를 출력한다.
 const http = require('http');
@@ -57,7 +58,11 @@ function serve() {
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(200);
-  await page.screenshot({ path: out });
+  if (process.env.ELEMENT) {
+    const el = page.locator(`[data-testid="${process.env.ELEMENT}"]`);
+    await el.evaluate((e) => (e.style.zIndex = '9999'));
+    await el.screenshot({ path: out });
+  } else await page.screenshot({ path: out });
   const phone = await page.locator('[data-testid="phone"]').boundingBox();
   const view = await page.locator('[data-testid="phone-view"]').boundingBox();
   console.log(JSON.stringify({ phone, view, dpr: Number(process.env.DPR || 3), errors }));
