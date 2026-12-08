@@ -35,11 +35,11 @@ export const KEY_LABELS: Record<string, Partial<Record<KeyId, string[]>>> = {
     '0': ['@:/'],
   },
   num: {},
-  // 기호: 키마다 그 키로 들어가는 기호 하나, 0에는 쪽 번호
+  // 기호: 키마다 그 키로 들어가는 기호 하나, 0은 다음 쪽(쪽 번호는 액정 위 줄에)
   ...Object.fromEntries(
     SYMBOL_PAGES.map((page, p) => [
       `sym${p}`,
-      { ...Object.fromEntries(page.map((ch, i) => [String(i + 1), [ch]])), '0': [`${p + 1}/${SYMBOL_PAGES.length}`] },
+      { ...Object.fromEntries(page.map((ch, i) => [String(i + 1), [ch]])), '0': ['▶'] },
     ]),
   ),
 };

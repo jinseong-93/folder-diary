@@ -135,7 +135,7 @@ export default function Compose() {
   const setMode = (mode: Mode) => update({ ...moveCursorTo(inputRef.current, cursorIndex(inputRef.current)), mode });
 
   const header = (
-    <Header title={title} text={inputText(input)} mode={input.mode} flash={warn % 2 === 1} />
+    <Header title={title} text={inputText(input)} mode={input.mode === 'sym' ? `★${input.symPage + 1}` : MODE_LABEL[input.mode]} flash={warn % 2 === 1} />
   );
 
   if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} />;
@@ -188,7 +188,7 @@ export default function Compose() {
   );
 }
 
-function Header({ title, text, mode, flash }: { title: string; text: string; mode: Mode; flash: boolean }) {
+function Header({ title, text, mode, flash }: { title: string; text: string; mode: string; flash: boolean }) {
   const bytes = textBytes(text) ?? MAX_BYTES;
   return (
     <>
@@ -196,7 +196,7 @@ function Header({ title, text, mode, flash }: { title: string; text: string; mod
       <LcdText x={MARGIN_X} y={lineTop(0)} inverse>
         {title}
       </LcdText>
-      {flash ? null : <RightText y={lineTop(0)} text={`${MODE_LABEL[mode]} ${bytes}/${MAX_BYTES}`} inverse />}
+      {flash ? null : <RightText y={lineTop(0)} text={`${mode} ${bytes}/${MAX_BYTES}`} inverse />}
     </>
   );
 }
