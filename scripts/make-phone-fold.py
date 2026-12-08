@@ -16,6 +16,7 @@ OUT, SHELL, SHELL2, EDGE, EDGE2, BEZEL, SCREEN, HILITE = (
     C("#252330"), C("#eee6ec"), C("#e4dae4"), C("#a095ac"), C("#968da4"), C("#bec7c9"), C("#c8c55e"), C("#fcf6ef"),
 )
 LAMP_OFF, LAMP_RIM = C("#837e8c"), C("#706979")
+SOFT_HILITE = C("#dad4dd")
 
 LID_END = 76  # 덮개는 0~75줄, 76줄부터 경첩·몸체
 HINGE_END = 89  # 경첩(원통)은 76~88줄. 닫힌 덮개는 89줄부터 덮는다
@@ -33,10 +34,12 @@ def lid_shell():
         if 9 <= y <= 13:  # 스피커
             for x in range(33, 53):
                 row[x] = SHELL
-        if 17 <= y <= 67:  # 액정 테두리: 양쪽 가장자리 8칸만 두고 그 줄의 껍데기 색으로
-            fill = row[6]
-            for x in range(8, W - 8):
-                row[x] = fill
+        if 17 <= y <= 67:  # 액정 테두리와 옆면 잔무늬를 지운다 (바깥 3칸 외곽선·그림자만 남김)
+            for x in range(3, W - 3):
+                row[x] = SHELL
+            if y >= 60:  # 아래쪽 어두운 띠: 4줄은 체크 무늬로 섞고 그 아래는 어두운 색 (폭 전체)
+                for x in range(3, W - 3):
+                    row[x] = SHELL2 if y >= 64 or (x + y) % 2 else SHELL
         if 68 <= y <= 73:  # 나사
             for x in list(range(6, 16)) + list(range(W - 16, W - 5)):
                 if row[x] not in (OUT,) and x not in (0, 1, 2, W - 1, W - 2, W - 3):
@@ -47,6 +50,23 @@ def lid_shell():
 def stretch(lines, n, at):
     """줄 at을 반복해 n줄로 늘린다"""
     return lines[:at] + [list(lines[at]) for _ in range(n - len(lines))] + lines[at:]
+
+
+def squash_cols(lines, n):
+    """세로로 n줄이 되게 누르되 열마다 따로: 열의 위·아래 끝(외곽선)은 꼭 남겨 둥근 끝 외곽선이 끊기지 않게"""
+    m = len(lines)
+    out = [[BG] * W for _ in range(n)]
+    s = (n - 1) / (m - 1)
+    for x in range(W):
+        ys = [y for y in range(m) if lines[y][x] != BG]
+        if not ys:
+            continue
+        top, bot = ys[0], ys[-1]
+        nt, nb = round(top * s), round(bot * s)
+        for yy in range(nt, nb + 1):
+            src = top if yy == nt else bot if yy == nb else top + round((yy - nt) * (bot - top) / max(1, nb - nt))
+            out[yy][x] = lines[src][x]
+    return out
 
 
 def squash(lines, n):
@@ -63,7 +83,14 @@ def base_body():
     for y in range(LID_END):
         for x in range(W):
             im.putpixel((x, y), BG)
-    # 덮개가 사라진 자리: 76줄 경첩 윗면은 이미 외곽선이라 그대로 둔다
+    # 76~77줄 양 끝은 덮개 아래 모서리였다. 덮개를 지우면 어깨 위로 삐져나오니, 78줄 폭 밖은 지우고 76줄은 어깨 윗선으로
+    row78 = [x for x in range(W) if im.getpixel((x, LID_END + 2)) != BG]
+    lo, hi = row78[0], row78[-1]
+    for x in range(W):
+        if not lo <= x <= hi:
+            im.putpixel((x, LID_END + 1), BG)
+        if x < 17 or x > 68:
+            im.putpixel((x, LID_END), OUT if lo + 1 <= x <= hi - 1 else BG)
     return im
 
 
@@ -74,16 +101,18 @@ def paste(im, lines, y0):
                 im.putpixel((x, y0 + i), c)
 
 
-def outer_lid():
-    """덮개 바깥면: 껍데기를 뒤집고(경첩 쪽이 위) 몸체 길이로 늘린 뒤 바깥 액정·램프를 찍는다"""
+def outer_lid(ratio=1.0):
+    """덮개 바깥면: 껍데기를 뒤집고(경첩 쪽이 위) 몸체 길이로 늘린 뒤 바깥 액정·램프를 찍는다. ratio < 1이면 경첩 쪽으로 눌린 모습"""
     # 경첩 쪽 끝은 좁아지는 모서리(원래 73~75줄)를 버리고 몸체 폭 그대로 곧게 시작한다
     shell = lid_shell()[:73][::-1]
     top = [BG] + [OUT] * (W - 2) + [BG]
     n = BODY_BOTTOM - HINGE_END + 1
     lines = stretch([top] + shell, n, 40)
-    # 바깥 액정: 가운데, 위에서 18줄 아래. 테두리(EDGE 1칸) → 베젤(2칸) → 외곽선(1칸) → 화면
-    ow, oh = 38, 25
-    ox, oy = (W - ow) // 2, 16
+    if ratio < 1:
+        lines = squash_cols(lines, round(n * ratio))
+    # 바깥 액정: 가운데, 위에서 16줄 아래. 테두리(EDGE 1칸) → 베젤(2칸) → 외곽선(1칸) → 화면
+    ow, oh = 38, max(9, round(25 * ratio))
+    ox, oy = (W - ow) // 2, round(16 * ratio)
     for y in range(oh):
         for x in range(ow):
             d = min(x, y, ow - 1 - x, oh - 1 - y)
@@ -92,10 +121,12 @@ def outer_lid():
             if (x in (0, ow - 1)) and (y in (0, oh - 1)):
                 c = lines[oy + y][ox + x]
             lines[oy + y][ox + x] = c
-    # 베젤 윗면 반사 한 줄
+    # 베젤 윗면 반사 한 줄 (열린 폰 액정 베젤처럼 은은하게)
     for x in range(ox + 2, ox + ow - 2):
-        lines[oy + 1][x] = HILITE
+        lines[oy + 1][x] = SOFT_HILITE
     screen = {"x": ox + 4, "y": HINGE_END + oy + 4, "w": ow - 8, "h": oh - 8}
+    if ratio < 1:  # 기울어지면 램프는 안 보인다
+        return lines, screen, None
     # 수신 램프: 바깥 액정 위 가운데, 4×2 (꺼진 색). 켜진 색은 앱이 덮어 칠한다
     lw, lh = 4, 2
     lx, ly = (W - lw) // 2, oy - 5
@@ -119,8 +150,8 @@ def frame_closed():
 def frame_outer(ratio):
     """덮개 바깥면이 경첩 쪽으로 눌려 보이는 그림 (열리기 시작)"""
     im = base_body()
-    lines, _, _ = outer_lid()
-    paste(im, squash(lines, round(len(lines) * ratio)), HINGE_END)
+    lines, _, _ = outer_lid(ratio)
+    paste(im, lines, HINGE_END)
     return im
 
 
@@ -128,15 +159,12 @@ def frame_edge():
     """덮개를 옆에서 본 순간: 경첩 위에 얇은 띠"""
     im = base_body()
     band = [OUT, HILITE, SHELL2, EDGE, EDGE2, OUT]
+    insets = [3, 1, 0, 0, 1, 3]  # 끝을 둥글게
     y0 = LID_END - len(band) + 1
-    for i, c in enumerate(band):
-        inset = 2 if i in (0, len(band) - 1) else 1
+    for i, (c, inset) in enumerate(zip(band, insets)):
         for x in range(inset, W - inset):
-            im.putpixel((x, y0 + i), c)
-        im.putpixel((inset - 1, y0 + i), BG) if inset > 1 else None
-    for i in range(1, len(band) - 1):
-        im.putpixel((0, y0 + i), OUT)
-        im.putpixel((W - 1, y0 + i), OUT)
+            end = x in (inset, W - 1 - inset)
+            im.putpixel((x, y0 + i), OUT if end else c)
     return im
 
 
@@ -144,7 +172,9 @@ def frame_inner(ratio):
     """덮개 안쪽(액정 면)이 경첩 위로 눌려 보이는 그림 (거의 열림). 액정은 꺼진 색"""
     im = base_body()
     lid = rows(SRC, 0, LID_END)
-    lines = squash(lid, round(LID_END * ratio))
+    lines = squash_cols(lid, round(LID_END * ratio))
+    # 덮개 아래 끝과 경첩 사이 외곽선 (열린 그림처럼)
+    lines[-1] = [OUT if c != BG else BG for c in lines[-1]]
     paste(im, lines, LID_END - len(lines))
     return im
 
