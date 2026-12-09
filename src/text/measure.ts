@@ -78,8 +78,26 @@ export function layoutText(text: string, maxWidth: number): { lines: string[]; c
   return { lines, caret };
 }
 
+/**
+ * 읽기 화면용 줄 나누기. 쓰는 중(layoutText)과 달리 띄어쓰기에서 끊어 낱말이 갈라지지 않게 한다.
+ * 한 줄보다 긴 낱말만 글자에서 끊는다.
+ */
 export function wrapText(text: string, maxWidth: number): string[] {
-  return layoutText(text, maxWidth).lines;
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const joined = line ? `${line} ${word}` : word;
+    if (textWidth(joined) <= maxWidth) {
+      line = joined;
+      continue;
+    }
+    if (line) lines.push(line);
+    const parts = layoutText(word, maxWidth).lines;
+    lines.push(...parts.slice(0, -1));
+    line = parts[parts.length - 1];
+  }
+  lines.push(line);
+  return lines;
 }
 
 /** 한 줄 위·아래에서 가로 위치가 가장 가까운 커서 자리. 없으면 -1. */

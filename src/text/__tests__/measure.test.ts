@@ -34,8 +34,12 @@ describe('input_emoji_blocked: 허용되지 않는 글자', () => {
   });
 });
 
-describe('wrapText: 글자 단위 줄 나누기', () => {
-  test('한글 9자(72픽셀)마다 줄이 바뀐다', () => {
+describe('wrapText: 읽기 화면 줄 나누기', () => {
+  test('띄어쓰기에서 끊어 낱말이 갈라지지 않는다', () => {
+    expect(wrapText('오늘 하루를 한 통에 담아', 72)).toEqual(['오늘 하루를 한', '통에 담아']);
+  });
+
+  test('한 줄보다 긴 낱말은 한글 9자(72픽셀)마다 끊는다', () => {
     expect(wrapText('가'.repeat(20), 72)).toEqual(['가'.repeat(9), '가'.repeat(9), '가'.repeat(2)]);
   });
 
