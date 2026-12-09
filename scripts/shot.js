@@ -2,7 +2,8 @@
 // 사용: DPR=2 node scripts/shot.js <출력.png> [키 순서...]  (DPR 기본 3)  예) node scripts/shot.js out.png 4 1 2 call
 //   SEED='{"키":"값"}'로 시작 전에 localStorage(앱 저장소)를 채울 수 있다.
 //   ELEMENT=<testID>를 주면 그 요소만 맨 앞으로 꺼내 찍는다 (예: share-card, 폰 뒤에 그리는 공유 이미지).
-//   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름, "open"은 닫힌 폰을 눌러 엶
+//   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름, "open"은 닫힌 폰을 눌러 엶,
+//   "until:lamp-on"은 그 testID가 보일 때까지 기다림
 //   (켤 때 새 문자가 와 있으면 폰이 닫힌 채 울리므로 open으로 연다).
 // 결과로 폰 위치(JSON)를 출력한다.
 const http = require('http');
@@ -51,6 +52,10 @@ function serve() {
   await page.waitForTimeout(300);
   for (const step of steps) {
     if (step.startsWith('wait:')) { await page.waitForTimeout(Number(step.slice(5))); continue; }
+    if (step.startsWith('until:')) {
+      await page.waitForSelector(`[data-testid="${step.slice(6)}"]`);
+      continue;
+    }
     if (step === 'open') {
       const o = await page.locator('[data-testid="outer-lcd"]').boundingBox();
       await page.mouse.move(o.x + o.width / 2, o.y + o.height / 2);
@@ -68,7 +73,8 @@ function serve() {
     await page.mouse.up();
     await page.waitForTimeout(60);
   }
-  await page.waitForTimeout(200);
+  // until:로 끝나면 그 순간을 찍는다 (예: 0.3초만 켜지는 수신 램프)
+  if (!steps.at(-1)?.startsWith('until:')) await page.waitForTimeout(200);
   if (process.env.ELEMENT) {
     const el = page.locator(`[data-testid="${process.env.ELEMENT}"]`);
     await el.evaluate((e) => (e.style.zIndex = '9999'));

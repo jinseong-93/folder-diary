@@ -28,10 +28,13 @@ export default function Arrival() {
   const [seen, setSeen] = useState(false);
   if (visible && !seen) setSeen(true); // 한 번 보이면 그 뒤로는 보인 것으로 친다
 
+  // 봉투 깜빡임은 반전 깜빡임이 끝난 뒤부터 (켜진 박자로 시작하도록)
+  const flashDone = seen && flash >= FLASH_STEPS;
   useEffect(() => {
+    if (!flashDone) return;
     const id = setInterval(() => setOn((v) => !v), BLINK_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [flashDone]);
 
   useEffect(() => {
     if (seen) shownAt.current = Date.now();
