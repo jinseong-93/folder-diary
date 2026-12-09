@@ -136,11 +136,12 @@ src/text/          바이트·폭 계산, 글자 표(자동 생성)
 src/screens/       화면들. index.tsx에 등록
 src/data/          저장
 src/prototype/     준비 단계 기기 시험(R3)용. 0단계 판정 뒤 지움
-scripts/           이미지·소리·글자 표·키 글자 크기 생성, 화면 검사, 반응 시간 측정
+scripts/           이미지·소리·글자 표·키 글자 크기·앱 아이콘·스토어 스크린샷 생성, 화면 검사, 반응 시간 측정
 docs/qa/           입력 봇·반응 시간 기록, 연출 검토 결과
 assets/            폰 이미지(phone/, 생성물), 소리(sounds/, 생성물), 앱 아이콘
 design/pixel/      픽셀 폰. phone-open-v3가 앱에서 쓰는 폰(스크립트 생성), phone-closed-v3·phone-fold-1~3은 닫힌 폰과 폴더 사이 그림(make-phone-fold.py). v2(코드로 찍은 폰)와 phone-open/closed@1x(첫 원본)는 지난 그림
 design/illustration/  비교용, 사용 안 함
+design/store/      앱스토어 스크린샷 (make-store-shots.js 생성)
 design/source/     이미지 생성 원본 (워터마크 있음, 앱에 바로 쓰지 않음). gemini-phone-v3가 v3의 원본, *-alt는 고르지 않은 후보
 ```
 
