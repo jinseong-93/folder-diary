@@ -19,7 +19,7 @@ export default function MainMenu() {
       title="메뉴"
       items={[
         { label: '문자 쓰기', onSelect: () => nav.push('compose') },
-        { label: unread ? `받은문자함 새${unread}` : '받은문자함', onSelect: () => nav.push('inbox') },
+        { label: unread ? `받은문자함 새 ${unread}` : '받은문자함', onSelect: () => nav.push('inbox') },
         { label: '보낸문자함', onSelect: () => nav.push('outbox') },
         { label: '일기장', onSelect: () => nav.push('diary') },
         { label: '사용법', onSelect: () => nav.push('help') },

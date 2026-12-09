@@ -52,7 +52,7 @@ export function OuterDisplay({ dots, now, unread }: { dots: { w: number; h: numb
   const icon = ICON.unread;
   const secondW = unread > 0 ? icon.w + 2 + textWidth(second) : textWidth(second);
   const x2 = Math.floor((dots.w - secondW) / 2);
-  const y1 = Math.floor(dots.h / 2) - 11;
+  const y1 = Math.floor(dots.h / 2) - 10; // 두 줄(9+12도트)이 위아래 같은 여백으로
   const y2 = y1 + 12;
   return (
     <>

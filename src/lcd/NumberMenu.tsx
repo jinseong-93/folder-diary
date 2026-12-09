@@ -66,7 +66,8 @@ export default function NumberMenu({ title, right, items, back = true, onBack, o
 
   return (
     <>
-      <LcdInverseLine line={0} text={title} right={right} />
+      {/* 한 화면에 다 안 들어가는 메뉴는 제목줄 오른쪽에 지금 위치(3/6) */}
+      <LcdInverseLine line={0} text={title} right={right ?? (items.length > BODY_LINES ? `${index + 1}/${items.length}` : undefined)} />
       {items.slice(first, first + BODY_LINES).map((item, i) => {
         const n = first + i;
         const selected = n === index;
