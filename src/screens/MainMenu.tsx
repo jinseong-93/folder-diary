@@ -24,7 +24,8 @@ export default function MainMenu() {
         { label: '일기장', onSelect: () => nav.push('diary') },
         { label: '사용법', onSelect: () => nav.push('help') },
         { label: '설정', onSelect: () => nav.push('settings') },
-        { label: '기기 시험', onSelect: dev.openRiskTest },
+        // 준비 단계 기기 시험(R3)은 개발 중(Expo Go)에만. 출시 빌드에는 메뉴가 없다
+        ...(__DEV__ ? [{ label: '기기 시험', onSelect: dev.openRiskTest }] : []),
       ]}
     />
   );
