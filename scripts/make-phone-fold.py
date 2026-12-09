@@ -18,8 +18,8 @@ OUT, SHELL, SHELL2, EDGE, EDGE2, BEZEL, SCREEN, HILITE = (
 LAMP_OFF, LAMP_RIM = C("#837e8c"), C("#706979")
 SOFT_HILITE = C("#dad4dd")
 
-LID_END = 76  # 덮개는 0~75줄, 76줄부터 경첩·몸체
-HINGE_END = 89  # 경첩(원통)은 76~88줄. 닫힌 덮개는 89줄부터 덮는다
+LID_END = 81  # 덮개는 0~80줄, 81줄부터 경첩·몸체 (2026-12-09 액정을 키우며 76 → 81)
+HINGE_END = 92  # 경첩(원통)은 81~91줄. 닫힌 덮개는 92줄부터 덮는다
 BODY_BOTTOM = 175  # 닫힌 덮개 끝줄 (그 아래로 몸체 바닥이 조금 보여 두께가 느껴진다)
 
 
@@ -34,14 +34,14 @@ def lid_shell():
         if 9 <= y <= 13:  # 스피커
             for x in range(33, 53):
                 row[x] = SHELL
-        if 16 <= y <= 67:  # 액정 테두리와 옆면 잔무늬를 지운다 (바깥 3칸 외곽선·그림자만 남김)
-            # 16줄은 액정 틀 윗줄만 있다 (2026-12-09 액정을 키우며 한 줄 올림). 양옆 밝은 칸은 남긴다
-            for x in range(6, W - 6) if y == 16 else range(3, W - 3):
+        if 15 <= y <= 73:  # 액정 테두리와 옆면 잔무늬를 지운다 (바깥 3칸 외곽선·그림자만 남김)
+            # 15줄은 액정 틀 윗줄만 있다. 양옆 밝은 칸은 남긴다
+            for x in range(6, W - 6) if y == 15 else range(3, W - 3):
                 row[x] = SHELL
-            if y >= 60:  # 아래쪽 어두운 띠: 4줄은 체크 무늬로 섞고 그 아래는 어두운 색 (폭 전체)
+            if y >= 66:  # 아래쪽 어두운 띠: 4줄은 체크 무늬로 섞고 그 아래는 어두운 색 (폭 전체)
                 for x in range(3, W - 3):
-                    row[x] = SHELL2 if y >= 64 or (x + y) % 2 else SHELL
-        if 68 <= y <= 73:  # 나사
+                    row[x] = SHELL2 if y >= 70 or (x + y) % 2 else SHELL
+        if 74 <= y <= 78:  # 나사
             for x in list(range(6, 16)) + list(range(W - 16, W - 5)):
                 if row[x] not in (OUT,) and x not in (0, 1, 2, W - 1, W - 2, W - 3):
                     row[x] = SHELL2
@@ -104,8 +104,8 @@ def paste(im, lines, y0):
 
 def outer_lid(ratio=1.0):
     """덮개 바깥면: 껍데기를 뒤집고(경첩 쪽이 위) 몸체 길이로 늘린 뒤 바깥 액정·램프를 찍는다. ratio < 1이면 경첩 쪽으로 눌린 모습"""
-    # 경첩 쪽 끝은 좁아지는 모서리(원래 73~75줄)를 버리고 몸체 폭 그대로 곧게 시작한다
-    shell = lid_shell()[:73][::-1]
+    # 경첩 쪽 끝은 좁아지는 모서리(78~80줄)를 버리고 몸체 폭 그대로 곧게 시작한다
+    shell = lid_shell()[:78][::-1]
     top = [BG] + [OUT] * (W - 2) + [BG]
     n = BODY_BOTTOM - HINGE_END + 1
     lines = stretch([top] + shell, n, 40)

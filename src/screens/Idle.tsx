@@ -18,7 +18,9 @@ const BAR_Y = 1;
 // 대기화면에서 할 일이 없는 키를 누르면 인사말 자리에 잠깐 안내 (반응이 없으면 고장처럼 보인다)
 const HINT = '메뉴 키를 누르세요';
 const HINT_MS = 1000;
-const layoutY = () => (LCD_ROWS >= 66 ? { clock: 13, date: 32, greet: 44 } : { clock: 11, date: 28, greet: 38 });
+// 76줄(보통, 2026-12-09 액정을 키운 뒤): 시계 16, 날짜 37, 인사말 51, 소프트키 67
+const layoutY = () =>
+  LCD_ROWS >= 76 ? { clock: 16, date: 37, greet: 51 } : LCD_ROWS >= 66 ? { clock: 13, date: 32, greet: 44 } : { clock: 11, date: 28, greet: 38 };
 // 세그먼트 숫자에서 잉크가 시작하는 칸 ("1"은 오른쪽 두 칸뿐이라 맨 앞에 오면 오전/오후와 벌어져 보인다)
 const inkLeft = (d: string) => Math.min(...CLOCK_DIGIT[d].runs.map(([x]) => x));
 

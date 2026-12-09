@@ -153,16 +153,48 @@ def ry(y):
     return row_map[y]
 
 
+# ── 4-0) 아랫부분 줄을 덮개(액정)로 옮기기 ───────────────────
+# 문자 쓰는 사각형이 작다는 피드백(2026-12-09)으로, 몸체 쪽 비슷한 줄 7개를 빼고 그만큼 액정 가운데 줄을 늘린다.
+# 폰 전체 높이(182)는 그대로라 아이폰 미니 12배도 그대로다.
+# 빼는 줄(줄인 뒤 번호): 스피커와 액정 틀 사이(15), 나사(70), 경첩 밝은 줄·가운데 줄(80, 82),
+# 몸체 윗부분(92), 방향키와 숫자 키 사이(121), 몸체 아래 둥근 끝(168)
+MOVE_OUT = [15, 70, 80, 82, 92, 121, 168]
+MOVE_IN_AT, MOVE_IN = 40, len(MOVE_OUT)  # 40줄(액정 가운데)을 7번 더 넣는다
+src_rows = [[op[x, y] for x in range(out.width)] for y in range(out.height)]
+order = []
+for y in range(out.height):
+    if y in MOVE_OUT:
+        continue
+    order.append(y)
+    if y == MOVE_IN_AT:
+        order += [y] * MOVE_IN
+assert len(order) == out.height
+for ny_, y in enumerate(order):
+    for x in range(out.width):
+        op[x, ny_] = src_rows[y][x]
+moved = {}
+for ny_, y in enumerate(order):
+    moved.setdefault(y, ny_)
+
+
+def ry(y, _first=ry):
+    """원래 줄 번호 → 옮긴 뒤 줄 번호 (빠진 줄이면 바로 아래 줄)"""
+    r = _first(y)
+    while r not in moved:
+        r += 1
+    return moved[r]
+
+
 # ── 4-1) 액정 테두리 얇게 ────────────────────────────────
 # 뽑은 그림은 액정 둘레 회색 테두리가 3~4도트라 액정이 작아 보였다(2026-12-09 사용자 피드백).
-# 테두리를 1도트로 줄이고 틀을 바깥으로 넓혀 액정 안쪽을 60×40 → 68×45도트로 키운다.
-# 68×45는 아이폰 미니(12배)에서 액정 글자 격자(100×66)의 한 칸이 7px → 8px가 되는 가장 작은 크기다.
+# 테두리를 1도트로 줄이고 틀을 바깥으로 넓혀 액정 안쪽을 60×40 → 68×52도트로 키운다(4-0에서 늘린 7줄 포함).
+# 가로 68은 아이폰 미니(12배)에서 액정 글자 한 칸이 8px가 되는 가장 작은 폭, 세로 52는 그 크기로 7줄(격자 100×76)이 들어가는 높이다.
 C_BODY, C_FRAME_TOP, C_FRAME = (238, 230, 236), (167, 157, 178), (160, 149, 172)
 C_BEZEL_TOP, C_BEZEL_L, C_BEZEL_R = (218, 212, 221), (216, 220, 223), (190, 199, 201)
 C_LINE, C_SCREEN = (37, 35, 48), (200, 197, 94)
 C_SHADE_TOP, C_SHADE_CORNER, C_SHADE_BOTTOM = (152, 151, 68), (159, 157, 74), (166, 164, 66)
-FX0, FY0, FX1, FY1 = 6, 16, 79, 66  # 틀 (바깥 둘레, 네 모서리 한 칸은 비움)
-# 예전 틀·테두리 자리(x 6~79, y 14~66)를 먼저 몸체 색으로 덮는다. 아래쪽 밝은 칸(x 3~7, y 54~)은 그대로 둔다
+FX0, FY0, FX1, FY1 = 6, 15, 79, 72  # 틀 (바깥 둘레, 네 모서리 한 칸은 비움)
+# 예전 틀·테두리 자리를 먼저 몸체 색으로 덮는다. 아래쪽 밝은 칸(x 3~7, y 54~)은 그대로 둔다
 for y in range(FY0, FY1 + 1):
     for x in range(FX0, FX1 + 1):
         op[x, y] = C_BODY
@@ -192,7 +224,7 @@ for x in range(IX0, IX1 + 1):
 op[IX0, IY0] = C_SHADE_CORNER
 op[IX0, IY0 + 1] = op[IX1, IY0 + 1] = C_SHADE_TOP
 op[IX0, IY1] = op[IX1, IY1] = C_SHADE_BOTTOM
-assert (IX1 - IX0 + 1, IY1 - IY0 + 1) == (68, 45), (IX1 - IX0 + 1, IY1 - IY0 + 1)
+assert (IX1 - IX0 + 1, IY1 - IY0 + 1) == (68, 52), (IX1 - IX0 + 1, IY1 - IY0 + 1)
 
 out.save(ROOT / "design/pixel/phone-open-v3@1x.png")
 out.resize((out.width * 8, out.height * 8), Image.NEAREST).save(ROOT / "design/pixel/phone-open-v3@8x.png")
