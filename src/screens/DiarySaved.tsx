@@ -1,7 +1,7 @@
 // 일기 저장 연출: 수첩에 줄이 한 줄씩 그어지고 "저장되었습니다". 그동안 일기를 저장한다. 전송보다 짧게.
 import { useEffect, useRef, useState } from 'react';
 import { addDiary, editDiary } from '../data/store';
-import { sendDoneFeedback } from '../feedback';
+import { saveDoneFeedback } from '../feedback';
 import { LCD_COLS, LcdBox, LcdSprite, LcdText, lineTop } from '../lcd/Lcd';
 import { NOTEBOOK } from '../lcd/diarySprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
@@ -39,7 +39,7 @@ export default function DiarySaved() {
   useEffect(() => {
     if (!done || doneRef.current) return;
     doneRef.current = true;
-    sendDoneFeedback();
+    saveDoneFeedback();
     const id = setTimeout(leave, HOLD_AFTER_DONE);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

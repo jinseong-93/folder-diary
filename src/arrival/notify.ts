@@ -26,7 +26,7 @@ export async function scheduleArrival(letter: Letter) {
     if (!perm.granted) return;
     await Notifications.scheduleNotificationAsync({
       identifier: letter.id,
-      content: { title: '새 메시지 1건', body: '과거의 내가 보낸 문자가 도착했습니다.', data: { letterId: letter.id } },
+      content: { title: '새 메시지 1건', body: '과거의 내가 보낸 문자가 도착했습니다.', data: { letterId: letter.id }, sound: 'default' }, // 소리를 정하지 않으면 조용히 올 수 있다
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(letter.arriveAt) },
     });
   } catch {

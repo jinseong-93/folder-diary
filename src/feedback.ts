@@ -6,6 +6,7 @@ import { getSettings } from './data/settings';
 const keyBeep = createAudioPlayer(require('../assets/sounds/key-beep.wav'));
 const warnBeep = createAudioPlayer(require('../assets/sounds/warn-beep.wav'));
 const sendDone = createAudioPlayer(require('../assets/sounds/send-done.wav'));
+const saveDone = createAudioPlayer(require('../assets/sounds/save-done.wav'));
 // 수신음 (설정에서 고른다). 이름은 설정 화면에 그대로 쓴다
 export const RINGTONES = [
   { name: '문자', player: createAudioPlayer(require('../assets/sounds/receive.wav')) },
@@ -65,6 +66,12 @@ export function warnFeedback() {
 export function sendDoneFeedback() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   play(sendDone);
+}
+
+/** 일기 저장 완료: 전송보다 한 단계 가볍게 (한 음 + 가벼운 진동). 전송이 더 특별하게 남도록 */
+export function saveDoneFeedback() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  play(saveDone);
 }
 
 /** 전체 지우기처럼 한 번에 크게 바뀔 때: 한 단계 무거운 진동 */

@@ -4,11 +4,10 @@ import { AppState } from 'react-native';
 import { ensureWelcome, loadLetters, markAnnounced, unannounced, WELCOME_DELAY_MS } from '../data/store';
 import { receiveFeedback } from '../feedback';
 import { useNav } from '../nav/Navigator';
+import { DONT_INTERRUPT } from './interrupt';
 import { onArrivalNotice } from './notify';
 
 const CHECK_EVERY_MS = 5000;
-// 이 화면 위에는 끼어들지 않는다: 이미 알리는 중이거나, 전송 연출 중(끝나면 처음 화면으로 돌아가며 지워진다)
-const DONT_INTERRUPT = new Set(['arrival', 'sending']);
 
 export default function ArrivalWatcher() {
   const nav = useNav();

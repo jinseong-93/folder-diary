@@ -57,6 +57,8 @@ for name, (lo, hi) in DTMF.items():
 save("warn-beep.wav", tone(520, 70) + silence(50) + tone(520, 70))
 # 전송 완료: 올라가는 두 음
 save("send-done.wav", tone(880, 90) + silence(30) + tone(1320, 140))
+# 일기 저장 완료: 전송보다 한 단계 가볍게, 한 음
+save("save-done.wav", tone(1047, 110))
 # 미래 문자 도착(가장 강한 연출): 직접 지은 짧은 네 음을 두 번. 당시 문자 수신음 느낌, 특정 벨소리를 본뜨지 않음
 phrase = tone(1319, 80) + silence(30) + tone(1047, 80) + silence(30) + tone(1568, 80) + silence(30) + tone(2093, 160)
 save("receive.wav", phrase + silence(160) + phrase)
