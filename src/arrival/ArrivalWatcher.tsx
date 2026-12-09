@@ -9,6 +9,10 @@ import { onArrivalNotice } from './notify';
 
 const CHECK_EVERY_MS = 5000;
 
+// 앱을 켤 때 첫 도착 검사의 결과. 새 문자를 알렸으면(true) 폴더를 저절로 열지 않고 닫힌 채 울린다 (App.tsx)
+let resolveFirstCheck: (announced: boolean) => void = () => {};
+export const firstCheck = new Promise<boolean>((r) => (resolveFirstCheck = r));
+
 export default function ArrivalWatcher() {
   const nav = useNav();
   const navRef = useRef(nav);
@@ -21,14 +25,18 @@ export default function ArrivalWatcher() {
     const check = async () => {
       if (busy || DONT_INTERRUPT.has(navRef.current.topName)) return;
       busy = true;
+      let announced = false;
       try {
         const fresh = unannounced(await loadLetters(), new Date());
         if (fresh.length === 0 || DONT_INTERRUPT.has(navRef.current.topName)) return;
         await markAnnounced(fresh.map((l) => l.id));
         receiveFeedback();
         navRef.current.push('arrival', { ids: fresh.map((l) => l.id) });
+        announced = true;
       } finally {
         busy = false;
+        // 두 번째부터는 이미 정해진 약속이라 아무 일도 없다
+        resolveFirstCheck(announced);
       }
     };
     // 처음 실행이면 개통 안내 문자를 넣고, 도착 시각에 맞춰 한 번 더 본다

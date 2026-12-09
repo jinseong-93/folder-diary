@@ -1,10 +1,10 @@
-// 앱 진입점: 글꼴을 불러온 뒤 닫힌 폰을 띄워 폴더를 열고, 키 입력을 버튼음·진동과 함께 액정 화면에 넘긴다.
+// 앱 진입점: 글꼴을 불러온 뒤 닫힌 폰을 띄워 폴더를 열고(새 문자가 와 있으면 닫힌 채 울리고 눌러야 열림), 키 입력을 버튼음·진동과 함께 액정 화면에 넘긴다.
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import ArrivalWatcher from './src/arrival/ArrivalWatcher';
+import ArrivalWatcher, { firstCheck } from './src/arrival/ArrivalWatcher';
 import { loadSettings, useSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
 import { flipFeedback, keyFeedback } from './src/feedback';
@@ -15,6 +15,7 @@ import Navigator, { type KeyEvent } from './src/nav/Navigator';
 import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './src/phone/fold';
 import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
 import Phone, { BG_COLOR } from './src/phone/Phone';
+import { setLcdVisible } from './src/phone/visible';
 import RiskTestScreen from './src/prototype/RiskTestScreen';
 import ShareHost from './src/share/ShareHost';
 import { ROOT_SCREEN, SCREENS } from './src/screens';
@@ -70,11 +71,24 @@ export default function App() {
       play([...OPEN_FRAMES].reverse().slice(1));
     }
   }, [play]);
+  // 켤 때 새 문자가 와 있으면 저절로 열지 않는다: 닫힌 채 수신음·램프·바깥 액정 봉투로 울리고, 눌러서 열면 "새 메시지".
+  // (저절로 열면 클라이맥스가 0.4초 만에 지나가고 열림 딸깍이 수신음에 묻힌다. 연출 검토 2차)
   useEffect(() => {
     if (!fontsLoaded) return;
-    const id = setTimeout(openPhone, LAUNCH_CLOSED_MS);
-    return () => clearTimeout(id);
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    // 첫 검사가 늦어지더라도 폰이 영영 닫혀 있지 않게 3초 뒤에는 연다
+    const first = Promise.race([firstCheck, wait(3000).then(() => false)]);
+    Promise.all([first, wait(LAUNCH_CLOSED_MS)]).then(([announced]) => {
+      if (!cancelled && !announced) openPhone();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fontsLoaded, openPhone]);
+  useEffect(() => {
+    setLcdVisible(fold === 'open' && !locked);
+  }, [fold, locked]);
   const outer = useOuterInfo(fold === 'closed');
   const settings = useSettings();
   // 글자 크기 = 액정 격자 크기. 아래 화면들이 그리기 전에 맞춰 둔다

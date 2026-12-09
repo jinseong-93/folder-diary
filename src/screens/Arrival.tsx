@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, lineTop, SoftKeys } from '../lcd/Lcd';
 import { ENVELOPE } from '../lcd/sprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
+import { useLcdVisible } from '../phone/visible';
 import { textWidth } from '../text/measure';
 
 const BLINK_MS = 400;
@@ -22,18 +23,25 @@ export default function Arrival() {
   const [on, setOn] = useState(true);
   const [flash, setFlash] = useState(0);
   const shownAt = useRef(0);
+  // 폴더가 닫혀 있거나 잠겨 있으면 화면은 쌓여 있어도 안 보인다. 반전 깜빡임과 키 막기는 보이는 순간부터 센다
+  const visible = useLcdVisible();
+  const [seen, setSeen] = useState(false);
+  if (visible && !seen) setSeen(true); // 한 번 보이면 그 뒤로는 보인 것으로 친다
 
   useEffect(() => {
-    shownAt.current = Date.now();
     const id = setInterval(() => setOn((v) => !v), BLINK_MS);
     return () => clearInterval(id);
   }, []);
 
   useEffect(() => {
-    if (flash >= FLASH_STEPS) return;
+    if (seen) shownAt.current = Date.now();
+  }, [seen]);
+
+  useEffect(() => {
+    if (!seen || flash >= FLASH_STEPS) return;
     const id = setTimeout(() => setFlash((f) => f + 1), FLASH_MS);
     return () => clearTimeout(id);
-  }, [flash]);
+  }, [flash, seen]);
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return true;

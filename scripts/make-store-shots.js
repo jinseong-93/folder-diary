@@ -43,10 +43,10 @@ const pending = {
 const TYPED = '5 1 2 1 5 2 2 1 5 # 0 2 3 5 3 5 5 0 3 1 # 5 1 2 0 2 1 1 4 2 1 1 * 1 # * * * 9 1 4 3 0 0 6 2 3 # 0 1 5 5 4 1 # 8 8 8 3 5 1 * 1 1 1 * * *'.split(' ');
 const base = { 'help.seen.v1': '1', 'welcome.v1': '1', 'diary.v1': JSON.stringify(diary) };
 const shots = [
-  // 1. 미래의 내가 보낸 문자 도착
-  ['1-arrival', ['wait:1500'], { 'letters.v1': JSON.stringify([arrived, pending]) }],
+  // 1. 미래의 내가 보낸 문자 도착 (켤 때 와 있으면 닫힌 채 울리므로 눌러서 연다)
+  ['1-arrival', ['wait:800', 'open', 'wait:1300'], { 'letters.v1': JSON.stringify([arrived, pending]) }],
   // 2. 문자 열어 보기
-  ['2-letter', ['wait:1500', 'softLeft', 'wait:300'], { 'letters.v1': JSON.stringify([arrived, pending]) }],
+  ['2-letter', ['wait:800', 'open', 'wait:700', 'softLeft', 'wait:1500'], { 'letters.v1': JSON.stringify([arrived, pending]) }],
   // 3. 천지인으로 문자 쓰기: "내년 오늘의 나에게. 지금도 일기 쓰니?" (입력 봇 planKeys가 만든 키 순서)
   ['3-compose', ['softLeft', 'ok', ...TYPED], { 'letters.v1': JSON.stringify([{ ...arrived, read: true, announced: true }]) }],
   // 4. 일기 달력
