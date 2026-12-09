@@ -17,9 +17,13 @@ type Props = {
   /** 이미 줄을 나눈 본문 */
   lines: string[];
   actions?: PageAction[];
+  /** 본문을 앞에서부터 이만큼 줄만 보인다 (한 줄씩 나타나는 연출). 없으면 모두 */
+  reveal?: number;
+  /** 한 줄씩 나타나는 동안 아무 키나 누르면 부른다 (연출 건너뛰기) */
+  onSkip?: () => void;
 };
 
-export default function TextPage({ title, right, lines, actions }: Props) {
+export default function TextPage({ title, right, lines, actions, reveal, onSkip }: Props) {
   const [top, setTop] = useState(0);
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState<PageAction | null>(null);
@@ -42,14 +46,18 @@ export default function TextPage({ title, right, lines, actions }: Props) {
       />
     );
   }
-  return <Body title={title} right={right} lines={lines} top={Math.min(top, maxTop)} maxTop={maxTop} setTop={setTop} onMenu={actions ? () => setMenu(true) : undefined} />;
+  return <Body title={title} right={right} lines={reveal === undefined ? lines : lines.slice(0, reveal)} top={Math.min(top, maxTop)} maxTop={maxTop} setTop={setTop} onMenu={actions ? () => setMenu(true) : undefined} onSkip={onSkip} />;
 }
 
-type BodyProps = { title: string; right?: string; lines: string[]; top: number; maxTop: number; setTop: (f: (t: number) => number) => void; onMenu?: () => void };
+type BodyProps = { title: string; right?: string; lines: string[]; top: number; maxTop: number; setTop: (f: (t: number) => number) => void; onMenu?: () => void; onSkip?: () => void };
 
-function Body({ title, right, lines, top, maxTop, setTop, onMenu }: BodyProps) {
+function Body({ title, right, lines, top, maxTop, setTop, onMenu, onSkip }: BodyProps) {
   useKeys(({ key, type }) => {
     if (type !== 'down') return false;
+    if (onSkip && key !== 'end') {
+      onSkip();
+      return true;
+    }
     if (key === 'up' || key === 'down') {
       const d = key === 'up' ? -1 : 1;
       setTop((t) => Math.max(0, Math.min(maxTop, t + d)));

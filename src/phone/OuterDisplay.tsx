@@ -1,6 +1,6 @@
 // 닫힌 폰의 바깥 액정: 시각과 날짜, 안 읽은 문자가 있으면 봉투와 개수. 수신 램프 깜빡임도 여기서 정한다.
 import { useEffect, useState } from 'react';
-import { arrivedLetters, loadLetters } from '../data/store';
+import { arrivedLetters, loadLetters, onLettersChanged } from '../data/store';
 import { LcdSprite, LcdText } from '../lcd/Lcd';
 import { ICON } from '../lcd/sprites.generated';
 import { textWidth } from '../text/measure';
@@ -25,10 +25,13 @@ export function useOuterInfo(active: boolean) {
         setUnread(arrivedLetters(all, t).filter((l) => !l.read).length);
       });
     read();
-    // 닫아 둔 동안 문자가 도착해도 램프가 켜지도록 5초마다 다시 읽는다 (ArrivalWatcher와 같은 주기)
+    // 시각을 갱신하고, 혹시 놓친 변경도 잡도록 5초마다 다시 읽는다
     const slow = setInterval(read, 5000);
     const fast = setInterval(() => setTick((n) => n + 1), 100);
+    // 도착을 알리는 순간(수신음과 함께) 바로 램프가 켜지게
+    const off = onLettersChanged(read);
     return () => {
+      off();
       clearInterval(slow);
       clearInterval(fast);
     };

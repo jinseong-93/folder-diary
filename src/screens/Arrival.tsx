@@ -1,11 +1,14 @@
-// 미래 문자 도착: 하던 화면 위로 "새 메시지 N건"과 깜빡이는 편지봉투. 확인 = 바로 열기, 나중에 = 하던 화면으로.
+// 미래 문자 도착: 하던 화면 위로 액정 전체가 세 번 반전되며 깜빡인 뒤 "새 메시지 N건"과 깜빡이는 편지봉투. 확인 = 바로 열기, 나중에 = 하던 화면으로.
 import { useEffect, useRef, useState } from 'react';
-import { LCD_COLS, LcdSprite, LcdText, lineTop, SoftKeys } from '../lcd/Lcd';
+import { LCD_COLS, LCD_ROWS, LcdBox, LcdSprite, LcdText, lineTop, SoftKeys } from '../lcd/Lcd';
 import { ENVELOPE } from '../lcd/sprites.generated';
 import { useKeys, useNav } from '../nav/Navigator';
 import { textWidth } from '../text/measure';
 
 const BLINK_MS = 400;
+// 도착 순간(클라이맥스): 액정 전체 반전을 100ms씩 세 번 (당시 문자 수신 때 백라이트가 깜빡이던 것의 액정판). 0·2·4번째 칸이 반전
+const FLASH_MS = 100;
+const FLASH_STEPS = 5;
 const SCALE = 2;
 // 글을 쓰다 막 누른 키(지우기 = 오른쪽 소프트키)가 "나중에"로 먹혀 도착을 놓치지 않게, 뜬 뒤 잠깐은 확인·나중에를 받지 않는다
 const GUARD_MS = 500;
@@ -17,6 +20,7 @@ export default function Arrival() {
   const nav = useNav();
   const ids = (nav.route.params?.ids as string[] | undefined) ?? [];
   const [on, setOn] = useState(true);
+  const [flash, setFlash] = useState(0);
   const shownAt = useRef(0);
 
   useEffect(() => {
@@ -24,6 +28,12 @@ export default function Arrival() {
     const id = setInterval(() => setOn((v) => !v), BLINK_MS);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (flash >= FLASH_STEPS) return;
+    const id = setTimeout(() => setFlash((f) => f + 1), FLASH_MS);
+    return () => clearTimeout(id);
+  }, [flash]);
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return true;
@@ -41,13 +51,16 @@ export default function Arrival() {
   });
 
   const title = `새 메시지 ${ids.length}건`;
+  const flashing = flash < FLASH_STEPS;
+  const inverse = flashing && flash % 2 === 0;
   return (
     <>
-      {on ? <LcdSprite sprite={ENVELOPE.closed} x={ENV_X} y={ENV_Y} scale={SCALE} /> : null}
-      <LcdText x={Math.round((LCD_COLS - textWidth(title)) / 2)} y={lineTop(3)}>
+      {inverse ? <LcdBox x={0} y={0} w={LCD_COLS} h={LCD_ROWS} /> : null}
+      {on || flashing ? <LcdSprite sprite={ENVELOPE.closed} x={ENV_X} y={ENV_Y} scale={SCALE} inverse={inverse} /> : null}
+      <LcdText x={Math.round((LCD_COLS - textWidth(title)) / 2)} y={lineTop(3)} inverse={inverse}>
         {title}
       </LcdText>
-      <SoftKeys left="확인" right="나중에" />
+      {flashing ? null : <SoftKeys left="확인" right="나중에" />}
     </>
   );
 }

@@ -112,10 +112,20 @@ export async function loadLetters(): Promise<Letter[]> {
   return readList<Letter>(LETTERS_KEY);
 }
 
+// 문자가 바뀌면(도착 알림, 읽음, 삭제 등) 바깥 액정·수신 램프가 다음 주기를 기다리지 않고 바로 다시 읽게 알린다
+const letterListeners = new Set<() => void>();
+export function onLettersChanged(fn: () => void) {
+  letterListeners.add(fn);
+  return () => {
+    letterListeners.delete(fn);
+  };
+}
+
 function updateLetters(change: (list: Letter[]) => Letter[]) {
   return serial(async () => {
     const next = change(await readList<Letter>(LETTERS_KEY));
     await AsyncStorage.setItem(LETTERS_KEY, JSON.stringify(next));
+    letterListeners.forEach((l) => l());
     return next;
   });
 }
