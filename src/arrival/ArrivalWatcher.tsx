@@ -13,6 +13,15 @@ const CHECK_EVERY_MS = 5000;
 let resolveFirstCheck: (announced: boolean) => void = () => {};
 export const firstCheck = new Promise<boolean>((r) => (resolveFirstCheck = r));
 
+// 새 문자를 알린 순간을 듣는다. 폴더가 닫혀 있으면 App이 열 때까지 다시 울린다
+const announceListeners = new Set<() => void>();
+export function onAnnounced(fn: () => void) {
+  announceListeners.add(fn);
+  return () => {
+    announceListeners.delete(fn);
+  };
+}
+
 export default function ArrivalWatcher() {
   const nav = useNav();
   const navRef = useRef(nav);
@@ -33,6 +42,7 @@ export default function ArrivalWatcher() {
         receiveFeedback();
         navRef.current.push('arrival', { ids: fresh.map((l) => l.id) });
         announced = true;
+        announceListeners.forEach((l) => l());
       } finally {
         busy = false;
         // 두 번째부터는 이미 정해진 약속이라 아무 일도 없다

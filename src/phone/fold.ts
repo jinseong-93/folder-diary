@@ -9,3 +9,5 @@ export const OPEN_FRAMES: FoldFrame[] = ['closed', 'fold1', 'fold2', 'fold3', 'o
 export const FOLD_STEP_MS = 60;
 /** 앱을 켜면 닫힌 폰을 이만큼 보여 준 뒤 연다 */
 export const LAUNCH_CLOSED_MS = 450;
+/** 닫힌 채 새 문자를 알리는 동안 수신음을 다시 울리는 간격 (수신음 약 1.1초 + 쉼) */
+export const RING_AGAIN_MS = 5000;

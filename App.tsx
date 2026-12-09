@@ -4,15 +4,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import ArrivalWatcher, { firstCheck } from './src/arrival/ArrivalWatcher';
+import ArrivalWatcher, { firstCheck, onAnnounced } from './src/arrival/ArrivalWatcher';
 import { loadSettings, useSettings } from './src/data/settings';
 import { DevContext } from './src/dev';
-import { flipFeedback, keyFeedback } from './src/feedback';
+import { flipFeedback, keyFeedback, receiveFeedback } from './src/feedback';
 import { applyTextSize, FONT_FAMILY } from './src/lcd/Lcd';
 import LockScreen from './src/lock/LockScreen';
 import { isLocked, lockNow, useLocked } from './src/lock/store';
 import Navigator, { type KeyEvent } from './src/nav/Navigator';
-import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, type FoldFrame } from './src/phone/fold';
+import { FOLD_STEP_MS, LAUNCH_CLOSED_MS, OPEN_FRAMES, RING_AGAIN_MS, type FoldFrame } from './src/phone/fold';
 import { OuterDisplay, useOuterInfo } from './src/phone/OuterDisplay';
 import Phone, { BG_COLOR } from './src/phone/Phone';
 import { setLcdVisible } from './src/phone/visible';
@@ -47,6 +47,8 @@ export default function App() {
   // 폴더: 켜면 닫힌 폰으로 시작해 잠깐 뒤 열린다. 종료 키를 길게 누르면 닫히고, 닫힌 폰을 누르면 열린다.
   const [fold, setFold] = useState<FoldFrame>('closed');
   const foldRef = useRef<FoldFrame>('closed');
+  /** 닫힌 채 새 문자를 알리는 중 (열 때까지 다시 울림) */
+  const [ringing, setRinging] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const play = useCallback((frames: FoldFrame[]) => {
     if (timer.current) clearTimeout(timer.current);
@@ -63,7 +65,10 @@ export default function App() {
     step(0);
   }, []);
   const openPhone = useCallback(() => {
-    if (foldRef.current === 'closed' && !timer.current) play(OPEN_FRAMES.slice(1));
+    if (foldRef.current === 'closed' && !timer.current) {
+      setRinging(false);
+      play(OPEN_FRAMES.slice(1));
+    }
   }, [play]);
   const closePhone = useCallback(() => {
     if (foldRef.current === 'open' && !timer.current) {
@@ -89,6 +94,14 @@ export default function App() {
   useEffect(() => {
     setLcdVisible(fold === 'open' && !locked);
   }, [fold, locked]);
+  // 닫혀 있는 동안 새 문자를 알렸으면, 열 때까지 몇 초마다 수신음·진동을 다시 울린다 (당시 폰의 문자 재알림)
+  useEffect(() => onAnnounced(() => foldRef.current !== 'open' && setRinging(true)), []);
+  const ringNow = ringing && fold === 'closed';
+  useEffect(() => {
+    if (!ringNow) return;
+    const id = setInterval(receiveFeedback, RING_AGAIN_MS);
+    return () => clearInterval(id);
+  }, [ringNow]);
   const outer = useOuterInfo(fold === 'closed');
   const settings = useSettings();
   // 글자 크기 = 액정 격자 크기. 아래 화면들이 그리기 전에 맞춰 둔다
