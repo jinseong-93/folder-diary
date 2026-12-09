@@ -153,6 +153,47 @@ def ry(y):
     return row_map[y]
 
 
+# ── 4-1) 액정 테두리 얇게 ────────────────────────────────
+# 뽑은 그림은 액정 둘레 회색 테두리가 3~4도트라 액정이 작아 보였다(2026-12-09 사용자 피드백).
+# 테두리를 1도트로 줄이고 틀을 바깥으로 넓혀 액정 안쪽을 60×40 → 68×45도트로 키운다.
+# 68×45는 아이폰 미니(12배)에서 액정 글자 격자(100×66)의 한 칸이 7px → 8px가 되는 가장 작은 크기다.
+C_BODY, C_FRAME_TOP, C_FRAME = (238, 230, 236), (167, 157, 178), (160, 149, 172)
+C_BEZEL_TOP, C_BEZEL_L, C_BEZEL_R = (218, 212, 221), (216, 220, 223), (190, 199, 201)
+C_LINE, C_SCREEN = (37, 35, 48), (200, 197, 94)
+C_SHADE_TOP, C_SHADE_CORNER, C_SHADE_BOTTOM = (152, 151, 68), (159, 157, 74), (166, 164, 66)
+FX0, FY0, FX1, FY1 = 6, 16, 79, 66  # 틀 (바깥 둘레, 네 모서리 한 칸은 비움)
+# 예전 틀·테두리 자리(x 6~79, y 14~66)를 먼저 몸체 색으로 덮는다. 아래쪽 밝은 칸(x 3~7, y 54~)은 그대로 둔다
+for y in range(FY0, FY1 + 1):
+    for x in range(FX0, FX1 + 1):
+        op[x, y] = C_BODY
+for y in range(FY0, FY1 + 1):
+    for x in range(FX0, FX1 + 1):
+        edge_x, edge_y = x in (FX0, FX1), y in (FY0, FY1)
+        if edge_x and edge_y:
+            continue  # 둥근 모서리
+        if edge_y or edge_x:
+            op[x, y] = C_FRAME_TOP if y == FY0 else C_FRAME
+        elif y == FY0 + 1:
+            op[x, y] = C_BEZEL_TOP
+        elif y == FY1 - 1:
+            op[x, y] = C_BEZEL_R
+        elif x == FX0 + 1:
+            op[x, y] = C_BEZEL_L
+        elif x == FX1 - 1:
+            op[x, y] = C_BEZEL_R
+        elif x in (FX0 + 2, FX1 - 2) or y in (FY0 + 2, FY1 - 2):
+            op[x, y] = C_LINE  # 액정 외곽선
+        else:
+            op[x, y] = C_SCREEN
+# 액정 안쪽 그늘: 맨 윗줄, 둘째 줄 양 끝, 맨 아랫줄 양 끝 (원래 그림과 같은 모양)
+IX0, IY0, IX1, IY1 = FX0 + 3, FY0 + 3, FX1 - 3, FY1 - 3
+for x in range(IX0, IX1 + 1):
+    op[x, IY0] = C_SHADE_TOP
+op[IX0, IY0] = C_SHADE_CORNER
+op[IX0, IY0 + 1] = op[IX1, IY0 + 1] = C_SHADE_TOP
+op[IX0, IY1] = op[IX1, IY1] = C_SHADE_BOTTOM
+assert (IX1 - IX0 + 1, IY1 - IY0 + 1) == (68, 45), (IX1 - IX0 + 1, IY1 - IY0 + 1)
+
 out.save(ROOT / "design/pixel/phone-open-v3@1x.png")
 out.resize((out.width * 8, out.height * 8), Image.NEAREST).save(ROOT / "design/pixel/phone-open-v3@8x.png")
 
@@ -211,9 +252,10 @@ for c, (x0, x1) in enumerate(COLS):
         label_box[LABELS[r][c]] = rect(start, y0 + 1, x1 - 1, y1 - 1)
 
 # 액정: 노랑연두 바탕 영역
-lx = [x for y in range(ny) for x in range(nx) if px[x, y][1] > 170 and px[x, y][2] < 130 and px[x, y][0] > 150]
-ly = [y for y in range(ny) for x in range(nx) if px[x, y][1] > 170 and px[x, y][2] < 130 and px[x, y][0] > 150]
-lcd = rect(min(lx), min(ly), max(lx), max(ly))
+# 4-1)에서 다시 그렸으므로 줄인 뒤 그림(out)에서 찾는다
+lit = [(x, y) for y in range(out.height) for x in range(out.width) if op[x, y][1] > 170 and op[x, y][2] < 130 and op[x, y][0] > 150]
+lx, ly = [p[0] for p in lit], [p[1] for p in lit]
+lcd = {"x": min(lx), "y": min(ly), "w": max(lx) - min(lx) + 1, "h": max(ly) - min(ly) + 1}
 
 layout = {
     "phone": {"w": out.width, "h": out.height},

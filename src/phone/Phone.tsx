@@ -102,8 +102,10 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
   const phoneH = PHONE_H * cell;
   const viewW = VIEW.w * cell;
   const viewH = VIEW.h * cell;
-  const offsetX = Math.floor(((width - viewW) / 2) * pr) / pr;
-  const offsetY = Math.floor((insets.top + Math.max(0, (availH - viewH) / 2)) * pr) / pr;
+  // 웹은 CSS 픽셀 경계까지 맞춘다. 반 CSS 픽셀에 놓이면 브라우저가 폰 그림과 액정 색 칠을 서로 다르게 반올림해 1px 어긋났다(2026-12-09)
+  const snap = (v: number) => (IS_WEB ? Math.floor(v) : Math.floor(v * pr) / pr);
+  const offsetX = snap((width - viewW) / 2);
+  const offsetY = snap(insets.top + Math.max(0, (availH - viewH) / 2));
 
   const box = (r: Rect) => ({ left: r.x * cell, top: r.y * cell, width: r.w * cell, height: r.h * cell });
 
