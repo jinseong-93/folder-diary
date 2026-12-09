@@ -23,12 +23,14 @@ import { fitTyped } from '../input/modern';
 import { EMOTICONS } from '../input/symbols';
 import { BODY_LINES, LCD_COLS, LcdBox, LcdText, LINE_H, lineTop, MARGIN_X, RightText, SoftKeys, TEXT_WIDTH } from '../lcd/Lcd';
 import NumberMenu from '../lcd/NumberMenu';
+import { Confirm } from '../lcd/TextPage';
+import type { KeyId } from '../phone/layout';
 import { useKeys, useNav } from '../nav/Navigator';
 import { ArrivalMenu, DateEntry } from './ArrivalPick';
 import { setKeyLabelMode } from '../phone/keyLabels';
 import { caretOnLine, charWidth, layoutText, MAX_BYTES, textBytes, textWidth } from '../text/measure';
 
-const MODE_LABEL = { ko: '한', en: 'A', num: '1', sym: '★' } as const;
+const MODE_LABEL = { ko: '한', en: 'abc', num: '123', sym: '★' } as const;
 const MODE_NAME = { ko: '한글', en: '영문', num: '숫자', sym: '기호' } as const;
 /** 렌더 밖(키·메뉴 선택)에서만 부르는 지금 시각 */
 const clockNow = () => Date.now();
@@ -48,6 +50,8 @@ export default function Compose() {
   });
   // edit: 글 쓰기, menu: 옵션, emo: 이모티콘 고르기, when: 도착일 고르기, date: 날짜 직접 지정
   const [stage, setStage] = useState<'edit' | 'menu' | 'emo' | 'when' | 'date'>('edit');
+  // 쓰던 글이 있는데 종료 키를 누르면 물어본다. 물을 때 있던 단계로 돌아간다
+  const [leaving, setLeaving] = useState(false);
   const setMenuOpen = (open: boolean) => setStage(open ? 'menu' : 'edit');
   const [warn, setWarn] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -147,12 +151,27 @@ export default function Compose() {
     />
   );
 
-  if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} />;
-  if (stage === 'date') return <DateEntry onDone={sendAt} onBack={() => setStage('when')} />;
+  // 종료 키: 빈 글이면 그냥 대기화면으로, 쓰던 글이 있으면 확인을 받는다
+  const askLeave = (key: KeyId) => {
+    if (key !== 'end' || isEmpty(inputRef.current)) return false;
+    setLeaving(true);
+    return true;
+  };
+  if (leaving) {
+    return (
+      <>
+        {header}
+        <Confirm question="저장 없이 나갈까요?" onYes={nav.home} onNo={() => setLeaving(false)} />
+      </>
+    );
+  }
+
+  if (stage === 'when') return <ArrivalMenu onPick={sendAt} onCustom={() => setStage('date')} onBack={() => setStage('edit')} onKey={askLeave} />;
+  if (stage === 'date') return <DateEntry onDone={sendAt} onBack={() => setStage('when')} onKey={askLeave} />;
 
   if (stage === 'emo') {
     return (
-      <NumberMenu title="이모티콘" onBack={() => setStage('menu')} items={EMOTICONS.map((e) => ({ label: e, onSelect: () => insert(e) }))} />
+      <NumberMenu title="이모티콘" onBack={() => setStage('menu')} onKey={askLeave} items={EMOTICONS.map((e) => ({ label: e, onSelect: () => insert(e) }))} />
     );
   }
 
@@ -164,6 +183,7 @@ export default function Compose() {
         title="옵션"
         onBack={close}
         onKey={(key) => {
+          if (askLeave(key)) return true;
           // 옵션 메뉴에서도 통화 키는 전송
           if (key !== 'call') return false;
           send();
@@ -205,7 +225,7 @@ export default function Compose() {
 
   return (
     <>
-      <Editor input={input} header={header} notice={notice} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} />
+      <Editor input={input} header={header} notice={notice} apply={apply} update={update} inputRef={inputRef} onSend={send} onClearAll={clearAll} onMenu={() => setMenuOpen(true)} onKey={askLeave} />
       {modern && nav.focused ? <ModernInput text={inputText(input)} inputRef={inputRef} update={update} onSend={send} /> : null}
     </>
   );
@@ -225,6 +245,8 @@ function Header({ title, text, mode, flash }: { title: string; text: string; mod
 }
 
 type EditorProps = {
+  /** 편집기보다 먼저 키를 받는다 (종료 키 확인) */
+  onKey: (key: KeyId) => boolean;
   input: InputState;
   header: React.ReactNode;
   notice: string | null;
@@ -237,7 +259,7 @@ type EditorProps = {
 };
 
 /** 글자와 커서를 그리고 키를 받는 부분. 옵션 메뉴가 열리면 빠지고 메뉴가 키를 받는다. */
-function Editor({ input, header, notice, apply, update, inputRef, onSend, onClearAll, onMenu }: EditorProps) {
+function Editor({ input, header, notice, apply, update, inputRef, onSend, onClearAll, onMenu, onKey }: EditorProps) {
   const [, setTick] = useState(0);
 
   // 커서 깜빡임과 자동 넘김(밑줄 지우기)을 위해 자주 다시 그린다.
@@ -265,6 +287,7 @@ function Editor({ input, header, notice, apply, update, inputRef, onSend, onClea
       return true;
     }
     if (type !== 'down') return false;
+    if (onKey(key)) return true;
     if (INPUT_KEYS.has(key)) {
       apply(key as InputKey);
       return true;

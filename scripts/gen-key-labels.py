@@ -13,6 +13,7 @@ cmap, glyf, hmtx = f.getBestCmap(), f["glyf"], f["hmtx"]
 BASELINE = 8  # 줄 높이 9픽셀일 때 기준선은 줄 위에서 8픽셀 아래
 
 STRINGS = list("ㅣㅡㄱㅋㄴㄹㄷㅌㅂㅍㅅㅎㅈㅊㅇㅁ") + ["ㄱㅋ", "ㄴㄹ", "ㄷㅌ", "ㅂㅍ", "ㅅㅎ", "ㅈㅊ", "ㅇㅁ"] + [".,?", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ", "@:/"]
+STRINGS += ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz", "모드", "띄기"]
 # 기호 모드: src/input/symbols.ts의 기호 표에서 글자를, 0 키에는 다음 쪽 표시
 SYM = re.search(r"SYMBOL_PAGES[^=]*= \[(.*?)\n\];", (ROOT / "src/input/symbols.ts").read_text(encoding="utf-8"), re.S).group(1)
 # 기호 표 안의 글자를 모두 꺼낸다 (기호에 [ ]가 있어 줄 단위로 따옴표 안만 본다)

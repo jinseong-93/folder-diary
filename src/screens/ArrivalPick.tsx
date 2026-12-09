@@ -5,6 +5,7 @@ import { warnFeedback } from '../feedback';
 import { LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, SoftKeys } from '../lcd/Lcd';
 import NumberMenu from '../lcd/NumberMenu';
 import { useKeys } from '../nav/Navigator';
+import type { KeyId } from '../phone/layout';
 import { charWidth, textWidth } from '../text/measure';
 
 const CHOICES: { key: ArrivalChoice; label: string }[] = [
@@ -22,7 +23,10 @@ function minutesFromNow(n: number) {
 const short = (d: Date) => `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 
 /** 도착일 목록. 개발 중(Expo Go)에는 도착을 바로 시험할 "1분 뒤"가 붙는다. */
-export function ArrivalMenu({ onPick, onCustom, onBack }: { onPick: (at: Date) => void; onCustom: () => void; onBack: () => void }) {
+/** onKey: 목록보다 먼저 키를 받는다 (쓰던 글이 있을 때 종료 키 확인 등). true면 목록은 그 키를 무시 */
+type KeyFirst = { onKey?: (key: KeyId) => boolean };
+
+export function ArrivalMenu({ onPick, onCustom, onBack, onKey }: { onPick: (at: Date) => void; onCustom: () => void; onBack: () => void } & KeyFirst) {
   const [now] = useState(() => new Date());
   const items = CHOICES.map((c) => {
     const at = arrivalFor(c.key, now);
@@ -30,7 +34,7 @@ export function ArrivalMenu({ onPick, onCustom, onBack }: { onPick: (at: Date) =
   });
   items.push({ label: '날짜 직접 지정', onSelect: onCustom });
   if (__DEV__) items.push({ label: '1분 뒤(시험)', onSelect: () => onPick(minutesFromNow(1)) });
-  return <NumberMenu title="언제 받을까요?" items={items} onBack={onBack} />;
+  return <NumberMenu title="언제 받을까요?" items={items} onBack={onBack} onKey={onKey} />;
 }
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
@@ -39,7 +43,7 @@ const REASON = { invalid: '없는 날짜입니다', past: '내일부터 됩니�
 const SLOTS = [0, 1, 2, 3, 5, 6, 8, 9];
 
 /** 날짜 직접 지정: 숫자를 누르면 그 자리를 덮어쓰고 다음 자리로. ←→로 자리 이동, OK·확인으로 정한다. */
-export function DateEntry({ onDone, onBack }: { onDone: (at: Date) => void; onBack: () => void }) {
+export function DateEntry({ onDone, onBack, onKey }: { onDone: (at: Date) => void; onBack: () => void } & KeyFirst) {
   // 키가 화면이 다시 그려지기 전에 연달아 들어와도 자리를 잃지 않게 숫자와 자리를 함께 바꾼다
   const [{ digits, pos }, setEntry] = useState(() => ({ digits: dateDigits(tomorrow(new Date())), pos: 0 }));
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export function DateEntry({ onDone, onBack }: { onDone: (at: Date) => void; onBa
 
   useKeys(({ key, type }) => {
     if (type !== 'down') return false;
+    if (onKey?.(key)) return true;
     if (key >= '0' && key <= '9' && key.length === 1) {
       setEntry((e) => ({ digits: e.digits.slice(0, e.pos) + key + e.digits.slice(e.pos + 1), pos: Math.min(7, e.pos + 1) }));
       return true;
