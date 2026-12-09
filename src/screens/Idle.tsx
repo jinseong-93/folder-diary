@@ -12,17 +12,22 @@ const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 const DIGIT_W = CLOCK_DIGIT['0'].w;
 const DIGIT_GAP = 2;
 const COLON_W = 6;
-// 세로 배치 (액정 도트 66줄): 표시줄 1~7, 시계 12~26, 날짜 31, 인사말 42, 소프트키 57
-// 큰 글자 격자(57줄)에서는 사이를 좁힌다: 시계 10, 날짜 27, 인사말 37, 소프트키 48
+// 세로 배치 (액정 도트 66줄): 표시줄 1~7, 시계 13~27, 날짜 32, 인사말 44, 소프트키 57
+// 큰 글자 격자(57줄): 시계 11, 날짜 28, 인사말 38, 소프트키 48. 인사말과 소프트키 사이가 비어 위로 쏠려 보이지 않게 고르게 띄운다(처음 화면 검토, 2026-12-09)
 const BAR_Y = 1;
-const layoutY = () => (LCD_ROWS >= 66 ? { clock: 12, date: 31, greet: 42 } : { clock: 10, date: 27, greet: 37 });
+// 대기화면에서 할 일이 없는 키를 누르면 인사말 자리에 잠깐 안내 (반응이 없으면 고장처럼 보인다)
+const HINT = '메뉴 키를 누르세요';
+const HINT_MS = 1000;
+const layoutY = () => (LCD_ROWS >= 66 ? { clock: 13, date: 32, greet: 44 } : { clock: 11, date: 28, greet: 38 });
+// 세그먼트 숫자에서 잉크가 시작하는 칸 ("1"은 오른쪽 두 칸뿐이라 맨 앞에 오면 오전/오후와 벌어져 보인다)
+const inkLeft = (d: string) => Math.min(...CLOCK_DIGIT[d].runs.map(([x]) => x));
 
 /** 시간대별 한 줄 인사말 */
 export function greeting(h: number) {
   if (h >= 5 && h < 11) return '좋은 아침이에요';
   if (h >= 11 && h < 17) return '오늘 하루 어때요?';
   if (h >= 17 && h < 22) return '오늘 하루 어땠어요?';
-  return '늦었어요, 잘 자요';
+  return '오늘도 수고했어요'; // 밤에 일기를 쓰러 온 사람에게 "잘 자요"는 맞지 않는다
 }
 
 /** 배터리 0~1 → 막대 0~3. 모르면(-1) 가득으로 보인다 */
@@ -39,6 +44,13 @@ export default function Idle() {
   const battery = useBattery();
   const [{ now, tick }, setClock] = useState(() => ({ now: new Date(), tick: 0 }));
   const [counts, setCounts] = useState({ unread: 0, pending: 0 });
+  const [hint, setHint] = useState(0);
+
+  useEffect(() => {
+    if (!hint) return;
+    const id = setTimeout(() => setHint(0), HINT_MS);
+    return () => clearTimeout(id);
+  }, [hint]);
 
   // 시계와 콜론 깜빡임을 위해 0.5초마다 다시 그린다. 다른 화면 아래 숨어 있을 때는 멈춘다(글자 입력 반응을 늦추지 않게).
   useEffect(() => {
@@ -75,7 +87,9 @@ export default function Idle() {
       nav.push('inbox');
       return true;
     }
-    return true; // 대기화면에서 다른 키는 아무 일도 하지 않는다 (뒤로 갈 곳도 없다)
+    // 그 밖의 키는 할 일이 없다 (뒤로 갈 곳도 없다). 종료 키는 이미 처음 화면이라 조용히 둔다
+    if (key !== 'end') setHint((n) => n + 1);
+    return true;
   });
 
   const h = now.getHours();
@@ -88,18 +102,21 @@ export default function Idle() {
 
   // 오전/오후 + 시계를 한 덩어리로 가운데에 놓는다
   const digitsW = (n: number) => n * DIGIT_W + (n - 1) * DIGIT_GAP;
-  const clockW = digitsW(hh.length) + COLON_W + digitsW(2);
+  // 시의 첫 자리 앞 빈 칸은 폭에서 빼고, 그만큼 왼쪽에 그려 오전/오후에 붙인다
+  const lead = inkLeft(hh[0]);
+  const clockW = digitsW(hh.length) - lead + COLON_W + digitsW(2);
   const ampmW = textWidth(ampm) + 2;
   const { clock: CLOCK_Y, date: DATE_Y, greet: GREET_Y } = layoutY();
-  const x0 = Math.round((LCD_COLS - ampmW - clockW) / 2) + ampmW;
+  const x0 = Math.round((LCD_COLS - ampmW - clockW) / 2) + ampmW - lead;
   const digit = (d: string, x: number) => <LcdSprite key={`${x}`} sprite={CLOCK_DIGIT[d]} x={x} y={CLOCK_Y} />;
   const hourX = (i: number) => x0 + i * (DIGIT_W + DIGIT_GAP);
   const colonX = x0 + digitsW(hh.length) + (COLON_W - 2) / 2;
   const minX = x0 + digitsW(hh.length) + COLON_W;
 
   const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAY[now.getDay()]}요일`;
-  const line = counts.unread ? `새 메시지 ${counts.unread}건` : greeting(h);
-  const lineX = Math.round((LCD_COLS - textWidth(line) - (counts.unread ? 10 : 0)) / 2);
+  const showEnvelope = counts.unread > 0 && !hint;
+  const line = hint ? HINT : counts.unread ? `새 메시지 ${counts.unread}건` : greeting(h);
+  const lineX = Math.round((LCD_COLS - textWidth(line) - (showEnvelope ? 10 : 0)) / 2);
 
   return (
     <>
@@ -110,7 +127,7 @@ export default function Idle() {
       <LcdSprite sprite={STATUS_ICON[`battery${batteryBars(battery)}` as 'battery3']} x={LCD_COLS - MARGIN_X - STATUS_ICON.battery3.w} y={BAR_Y} />
 
       {/* 시계 */}
-      <LcdText x={x0 - ampmW} y={CLOCK_Y + 15 - 8}>
+      <LcdText x={x0 + lead - ampmW} y={CLOCK_Y + 15 - 8}>
         {ampm}
       </LcdText>
       {[...hh].map((d, i) => digit(d, hourX(i)))}
@@ -126,8 +143,8 @@ export default function Idle() {
         {date}
       </LcdText>
       {/* 새 메시지 줄의 봉투는 시계 콜론과 같은 박자로 깜빡여 "나중에"로 미룬 문자를 알린다 (위 상태 줄 아이콘은 그대로) */}
-      {counts.unread && colonOn ? <LcdSprite sprite={ICON.unread} x={lineX} y={GREET_Y + 1} /> : null}
-      <LcdText x={lineX + (counts.unread ? 10 : 0)} y={GREET_Y}>
+      {showEnvelope && colonOn ? <LcdSprite sprite={ICON.unread} x={lineX} y={GREET_Y + 1} /> : null}
+      <LcdText x={lineX + (showEnvelope ? 10 : 0)} y={GREET_Y}>
         {line}
       </LcdText>
       <SoftKeys left="메뉴" right="문자함" />

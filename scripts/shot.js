@@ -1,6 +1,7 @@
 // 웹 빌드(dist/)를 띄워 아이폰 크기(390×844, 3배 밀도)로 스크린샷을 찍는다.
 // 사용: DPR=2 node scripts/shot.js <출력.png> [키 순서...]  (DPR 기본 3)  예) node scripts/shot.js out.png 4 1 2 call
 //   SEED='{"키":"값"}'로 시작 전에 localStorage(앱 저장소)를 채울 수 있다.
+//   TIME=2026-12-09T13:20:00로 시작 시각을 정할 수 있다 (시간대별 인사말 등).
 //   ELEMENT=<testID>를 주면 그 요소만 맨 앞으로 꺼내 찍는다 (예: share-card, 폰 뒤에 그리는 공유 이미지).
 //   키 이름은 src/phone/layout.ts의 KeyId. "wait:500"은 500ms 기다림, "long:softRight"는 길게 누름, "open"은 닫힌 폰을 눌러 엶,
 //   "until:lamp-on"은 그 testID가 보일 때까지 기다림
@@ -43,6 +44,7 @@ function serve() {
       for (const [k, v] of Object.entries(JSON.parse(seed))) localStorage.setItem(k, v);
     }, process.env.SEED);
   }
+  if (process.env.TIME) await page.clock.install({ time: new Date(process.env.TIME) });
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForSelector('[data-testid="phone"]');
   // 켤 때 폴더가 다 열릴 때까지. 새 문자가 와 있으면 닫힌 채로 있으니 바깥 액정이 보이면 넘어간다
