@@ -8,6 +8,7 @@ import Diary from './Diary';
 import DiaryEntryView from './DiaryEntryView';
 import DiaryList from './DiaryList';
 import DiarySaved from './DiarySaved';
+import Done from './Done';
 import Help from './Help';
 import Idle from './Idle';
 import Inbox from './Inbox';
@@ -38,6 +39,7 @@ export const SCREENS: Record<string, ComponentType> = {
   settings: Settings,
   pinSetup: PinSetup,
   about: About,
+  done: Done,
 };
 
 export const ROOT_SCREEN = 'idle';

@@ -34,7 +34,7 @@ export default function LockedView() {
           confirm: '삭제할까요?',
           onSelect: () => {
             cancelArrival(id);
-            deleteLetter(id).then(nav.pop);
+            deleteLetter(id).then(() => nav.replace('done', { text: '삭제되었습니다' }));
           },
         },
       ]}

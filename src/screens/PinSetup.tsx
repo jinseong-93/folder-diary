@@ -33,7 +33,7 @@ export default function PinSetup() {
         if (p === null) {
           // 저장된 비밀번호가 없으면 그냥 끈다
           disableLock();
-          nav.pop();
+          nav.replace('done', { text: '잠금을 껐습니다' });
           return true;
         }
         const t = nowMs();
@@ -41,7 +41,7 @@ export default function PinSetup() {
         setEntry(r.entry);
         if (r.result === 'ok') {
           disableLock();
-          nav.pop();
+          nav.replace('done', { text: '잠금을 껐습니다' });
         } else if (r.result === 'wrong') {
           warnFeedback();
           setMessage('틀렸어요');
@@ -58,7 +58,7 @@ export default function PinSetup() {
         warnFeedback();
         setMessage('달라요. 처음부터');
       } else if (r.result === 'done' && r.pin) {
-        enableLock(r.pin).then(() => nav.pop());
+        enableLock(r.pin).then(() => nav.replace('done', { text: '잠금을 켰습니다' }));
       }
       return true;
     }

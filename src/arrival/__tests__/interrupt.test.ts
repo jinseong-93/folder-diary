@@ -25,6 +25,6 @@ test('스스로 화면을 바꾸는 화면은 모두 DONT_INTERRUPT에 있다', 
   const timed = Object.entries(names)
     .filter(([file]) => changesScreenByTimer(fs.readFileSync(path.join(SCREENS_DIR, `${file}.tsx`), 'utf8')))
     .map(([, name]) => name);
-  expect(timed.sort()).toEqual(['diarySaved', 'sending']);
+  expect(timed.sort()).toEqual(['diarySaved', 'done', 'sending']);
   for (const name of timed) expect(DONT_INTERRUPT.has(name)).toBe(true);
 });

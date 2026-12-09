@@ -72,7 +72,7 @@ export default function LetterView() {
           label: '삭제',
           confirm: '삭제할까요?',
           onSelect: () => {
-            deleteLetter(id).then(nav.pop);
+            deleteLetter(id).then(() => nav.replace('done', { text: '삭제되었습니다' }));
           },
         },
       ]}

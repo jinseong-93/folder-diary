@@ -32,7 +32,7 @@ export default function DiaryEntryView() {
           label: '삭제',
           confirm: '삭제할까요?',
           onSelect: () => {
-            deleteDiary(id).then(nav.pop);
+            deleteDiary(id).then(() => nav.replace('done', { text: '삭제되었습니다' }));
           },
         },
       ]}
