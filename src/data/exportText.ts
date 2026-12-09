@@ -44,5 +44,7 @@ export async function exportBackup() {
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
   await file.write(text);
-  if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'text/plain', UTI: 'public.plain-text' });
+  // 공유 창을 띄울 수 없으면 실패로 알린다 (설정 화면이 경고음을 낸다. 아무 반응이 없으면 고장처럼 보인다)
+  if (!(await Sharing.isAvailableAsync())) throw new Error('공유를 쓸 수 없음');
+  await Sharing.shareAsync(file.uri, { mimeType: 'text/plain', UTI: 'public.plain-text' });
 }

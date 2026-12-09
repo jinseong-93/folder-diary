@@ -125,7 +125,8 @@ export default function Idle() {
       <LcdText x={Math.round((LCD_COLS - textWidth(date)) / 2)} y={DATE_Y}>
         {date}
       </LcdText>
-      {counts.unread ? <LcdSprite sprite={ICON.unread} x={lineX} y={GREET_Y + 1} /> : null}
+      {/* 새 메시지 줄의 봉투는 시계 콜론과 같은 박자로 깜빡여 "나중에"로 미룬 문자를 알린다 (위 상태 줄 아이콘은 그대로) */}
+      {counts.unread && colonOn ? <LcdSprite sprite={ICON.unread} x={lineX} y={GREET_Y + 1} /> : null}
       <LcdText x={lineX + (counts.unread ? 10 : 0)} y={GREET_Y}>
         {line}
       </LcdText>
