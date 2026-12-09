@@ -1,4 +1,4 @@
-// 설정: 키보드, 도착 알림, 수신음, 액정 색, 본체 색, 글자 크기, 비밀번호, 백업 내보내기. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
+// 설정: 키보드, 도착 알림, 수신음, 액정 색, 본체 색, 글자 크기, 비밀번호, 백업 내보내기, 정보. 고를 때마다 다음 값으로 바뀌고 바로 저장된다.
 import { useEffect, useState } from 'react';
 import { syncArrivalNotices } from '../arrival/notify';
 import { exportBackup } from '../data/exportText';
@@ -66,6 +66,7 @@ export default function Settings() {
         ...(s.lock && bio ? [{ label: `Face ID: ${s.faceId ? '켜짐' : '꺼짐'}`, onSelect: () => setSetting('faceId', !s.faceId) }] : []),
         // 일기와 문자를 텍스트 파일로 (공유 창에서 파일 앱에 저장하거나 보낸다)
         { label: '백업 내보내기', onSelect: () => exportBackup().catch(() => warnFeedback()) },
+        { label: '정보', onSelect: () => nav.push('about') },
       ]}
     />
   );

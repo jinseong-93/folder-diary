@@ -1,5 +1,6 @@
 // 화면 이름과 부품을 잇는 표. 새 화면은 여기에 더한다.
 import type { ComponentType } from 'react';
+import About from './About';
 import Arrival from './Arrival';
 import Calendar from './Calendar';
 import Compose from './Compose';
@@ -36,6 +37,7 @@ export const SCREENS: Record<string, ComponentType> = {
   help: Help,
   settings: Settings,
   pinSetup: PinSetup,
+  about: About,
 };
 
 export const ROOT_SCREEN = 'idle';
