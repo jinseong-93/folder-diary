@@ -1,4 +1,4 @@
-# 앱 아이콘: 32×32 1x 격자에 폰 덮개 가까이 본 모습(스피커, 액정 틀, 연두 액정 위 편지봉투)을 직접 찍는다.
+# 앱 아이콘: 32×32 1x 격자에 폰 덮개 가까이 본 모습(스피커, 얇은 액정 틀, 연두 액정 위 속이 찬 편지봉투)을 직접 찍는다.
 # 색은 폰 그림(v3)과 액정 글자색만. 결과: design/pixel/app-icon@1x.png, @8x 미리보기, assets/icon.png(1024, 32배), assets/favicon.png(64)
 # 실행: python3 scripts/make-app-icon.py
 from pathlib import Path
@@ -15,6 +15,7 @@ LID_SH = C("#c9becc")
 LID_SH2 = C("#a095ac")
 BEZEL = C("#bec7c9")
 BEZEL_HI = C("#d8dcdf")
+SOFT_HI = C("#dad4dd")
 LCD = C("#c8c55e")
 LCD_SH = C("#989744")
 LCD_SH2 = C("#a6a442")
@@ -38,35 +39,42 @@ rect(0, 31, N - 1, N - 1, LID_SH2)
 # 덩어리 밝은 면: 위쪽 빛 (맨 윗줄은 아이폰 모서리에 잘려 한 줄만)
 rect(1, 1, N - 2, 1, LID_HI)
 
-# 스피커 구멍: 알약 모양 (가운데 위, 끝은 그늘색으로 둥글게, 아래는 밝은 테)
-rect(12, 3, 19, 5, LID_SH)
-rect(11, 4, 20, 4, LID_SH)
-rect(13, 4, 18, 4, OUTLINE)
-rect(12, 5, 19, 5, LID_HI)
+# 스피커 구멍: 알약 모양 (가운데 위, 끝은 그늘색으로 둥글게, 아래는 밝은 테). 액정을 키우려고 한 줄 위로
+rect(12, 2, 19, 4, LID_SH)
+rect(11, 3, 20, 3, LID_SH)
+rect(13, 3, 18, 3, OUTLINE)
+rect(12, 4, 19, 4, LID_HI)
 
-# 액정 틀: 폰 그림처럼 검은 테 없이, 위·왼쪽은 밝은 테, 아래·오른쪽은 그늘 테
-rect(3, 8, 28, 27, LID_SH)
-rect(3, 8, 28, 8, LID_HI)
-rect(3, 8, 3, 27, LID_HI)
-rect(4, 9, 27, 26, BEZEL)
-rect(4, 9, 27, 9, BEZEL_HI)
-rect(4, 9, 4, 26, BEZEL_HI)
+# 액정 틀: 앱의 폰 그림처럼 얇게 (틀 1칸 → 테두리 1칸 → 윤곽선 1칸). 2026-12-10 검토자 제안으로 테두리를 줄이고 액정을 키움
+FRAME = LID_SH2
+FX0, FY0, FX1, FY1 = 2, 6, 29, 29
+rect(FX0, FY0, FX1, FY1, FRAME)
+rect(FX0 + 1, FY0 + 1, FX1 - 1, FY1 - 1, BEZEL)
+rect(FX0 + 1, FY0 + 1, FX1 - 1, FY0 + 1, SOFT_HI)
+rect(FX0 + 1, FY0 + 1, FX0 + 1, FY1 - 1, BEZEL_HI)
+for x, y in [(FX0, FY0), (FX1, FY0), (FX0, FY1), (FX1, FY1)]:
+    px[x, y] = LID  # 둥근 모서리
 # 액정: 안쪽 윤곽선 → 바탕 → 위·왼쪽 그늘(v3 액정과 같은 방식)
-rect(6, 11, 25, 24, OUTLINE)
-rect(7, 12, 24, 23, LCD)
-rect(7, 12, 24, 12, LCD_SH)
-rect(7, 13, 7, 23, LCD_SH2)
+LX0, LY0, LX1, LY1 = FX0 + 2, FY0 + 2, FX1 - 2, FY1 - 2
+rect(LX0, LY0, LX1, LY1, OUTLINE)
+rect(LX0 + 1, LY0 + 1, LX1 - 1, LY1 - 1, LCD)
+rect(LX0 + 1, LY0 + 1, LX1 - 1, LY0 + 1, LCD_SH)
+rect(LX0 + 1, LY0 + 2, LX0 + 1, LY1 - 1, LCD_SH2)
 
-# 편지봉투 (액정 글자색 1비트): 14×9 테두리, 덮개 V는 위쪽 절반에서 끝난다 (아래 3줄은 비워 봉투로 읽히게)
-ex, ey, ew, eh = 9, 14, 14, 9
-rect(ex, ey, ex + ew - 1, ey, INK)
-rect(ex, ey + eh - 1, ex + ew - 1, ey + eh - 1, INK)
-rect(ex, ey, ex, ey + eh - 1, INK)
-rect(ex + ew - 1, ey, ex + ew - 1, ey + eh - 1, INK)
-# 왼쪽 반의 V (가로 칸, 세로 줄). 오른쪽은 거울
-for x, y in [(10, 15), (11, 16), (12, 16), (13, 17), (14, 18), (15, 18)]:
-    px[x, y] = INK
-    px[ex + ew - 1 - (x - ex), y] = INK
+# 편지봉투 (액정 글자색): 작은 크기에서도 보이게 속을 채운 봉투에 덮개 V를 액정색으로 판다. 18×12
+# (표시줄·두 줄 V를 더한 회차는 새 검토자가 "글자처럼 읽히고 웃는 입 같다"고 해 되돌림, 2026-12-10)
+ew, eh = 18, 12
+ex = (LX0 + LX1 + 1 - ew) // 2 + 1
+ey = (LY0 + LY1 + 1 - eh) // 2 + 1
+rect(ex, ey, ex + ew - 1, ey + eh - 1, INK)
+for x, y in [(ex, ey), (ex + ew - 1, ey), (ex, ey + eh - 1), (ex + ew - 1, ey + eh - 1)]:
+    px[x, y] = LCD  # 모서리 한 칸 깎기
+# 덮개 V: 위 모서리에서 가운데로 내려오는 선 (왼쪽 반, 오른쪽은 거울)
+half = ew // 2
+for i in range(half - 1):
+    y = ey + 1 + round(i * 6 / (half - 2))
+    px[ex + 1 + i, y] = LCD
+    px[ex + ew - 2 - i, y] = LCD
 
 # 색 검사: v3 그림의 색과 액정 글자색만
 v3 = set(Image.open(ROOT / "design/pixel/phone-open-v3@1x.png").convert("RGB").getdata()) | {INK}
