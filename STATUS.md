@@ -36,7 +36,7 @@
    - 남은 제안: 폴더폰 단서(경첩·키패드)가 없어 "레트로 문자 앱"에 가깝게 읽힘. 32칸 안에 넣으려면 액정을 줄여야 해서 사람 판단에 맡김
 12. 사람이 할 일 ← 지금 여기
    - 앱 이름 확정(1-22). 정해지면 `app.json`의 name, `src/share/ShareHost.tsx`의 `APP_NAME`, `src/screens/About.tsx`, `docs/privacy/index.html`을 바꿈
-   - Apple 개발자 계정, bundleIdentifier 정하기, `eas build --profile preview`로 TestFlight(1-25)
+   - [완료] Apple 개발자 계정, TestFlight 첫 설치(2026-12-16, `eas build --profile production` → `eas submit`). bundleIdentifier는 맥북의 `app.json`에만 있음. 저장소에 넣어야 함
    - 개인정보처리방침 연락처 채우고 웹에 올리기(예: GitHub Pages의 `docs/privacy/`)
    - 앱 아이콘·스크린샷 미술 승인
    - `docs/조사-출시-규정.md` 끝의 확인 목록(KIPRIS, 앱스토어 검색, 폰 그림이 특정 기종과 닮지 않았는지)
