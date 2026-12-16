@@ -4,7 +4,7 @@ import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InkContext } from '../lcd/Lcd';
 import { LCD_INNER, LCD_SHADE_RUNS, LCD_THEMES } from '../lcd/lcdThemes.generated';
-import { KEY_LABELS, useKeyLabelMode } from './keyLabels';
+import { KEY_LABELS, labelBand, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
 import { LAMP, OUTER_LCD } from './fold.generated';
 import type { FoldFrame } from './fold';
@@ -81,7 +81,8 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
   const labelMode = useKeyLabelMode();
   const labels = Object.entries(KEY_LABELS[labelMode]) as [KeyId, string[]][];
   // 같은 모드의 글자는 모두 같은 크기로: 가장 빡빡한 키에 맞춘다
-  const labelLp = Math.min(k, ...labels.map(([id, lines]) => labelFit(id, lines, k)));
+  const band = labelBand(labels.map(([, lines]) => lines));
+  const labelLp = Math.min(k, ...labels.map(([id, lines]) => labelFit(id, lines, k, band)));
   const longTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const downAt = useRef(0);
   // 키를 누른 채 폴더가 닫히면 키가 사라져 손을 떼는 이벤트가 오지 않는다. 길게 누르기 시계를 멈춘다.
@@ -157,7 +158,7 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
             </InkContext.Provider>
           ) : null}
           {open && labels.map(([id, lines]) => (
-            <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} />
+            <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} band={band} />
           ))}
           {open &&
             pressed &&
@@ -198,17 +199,17 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
  * 숫자 옆 빈칸에 들어가는 가장 큰 크기로 쓴다(폰 픽셀보다 커지지는 않게).
  */
 /** 이 글자 묶음이 숫자 옆 글자 자리(오른쪽 1도트 여유)에 들어가는 가장 큰 글꼴 픽셀 크기(물리 픽셀). 폰 그림 1칸보다 커지지는 않는다. */
-function labelFit(id: KeyId, lines: string[], k: number) {
+function labelFit(id: KeyId, lines: string[], k: number, band: [number, number]) {
   const room = LABEL_BOX[id];
   if (!room || lines[0] === 'DOT') return k;
   const inks = lines.map((l) => LABEL_INK[l]);
   const maxW = Math.max(...inks.map((i) => i[1]));
-  const totalH = inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1);
+  const totalH = lines.length === 1 ? band[1] : inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1);
   return Math.max(1, Math.min(k, Math.floor(((room.w - 1) * k) / maxW), Math.floor((room.h * k) / totalH)));
 }
 
 /** 숫자 오른쪽 글자 자리에, 숫자와 세로 가운데를 맞춰 글자를 쓴다 */
-function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number }) {
+function KeyLabel({ id, lines, k, pr, lp, band }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number; band: [number, number] }) {
   const d = DIGIT_BOX[id];
   const room = LABEL_BOX[id];
   if (!d || !room) return null;
@@ -221,10 +222,14 @@ function KeyLabel({ id, lines, k, pr, lp }: { id: KeyId; lines: string[]; k: num
   }
 
   const inks = lines.map((l) => LABEL_INK[l]);
-  const totalH = inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1); // 줄 사이 1픽셀
+  // 한 줄이면 모드 전체가 같은 띠(band)를 숫자 가운데에 맞춰 기준선이 같다. 여러 줄이면 잉크를 쌓는다.
+  const single = lines.length === 1;
+  const totalH = single ? band[1] : inks.reduce((h, i) => h + i[3], 0) + (lines.length - 1); // 줄 사이 1픽셀
   const startY = Math.round(centerY - (totalH * lp) / 2);
   // 줄마다 잉크가 시작하는 높이: 앞 줄들의 높이 + 줄 사이 1픽셀
-  const inkTops = inks.map((_, i) => startY + inks.slice(0, i).reduce((h, ink) => h + (ink[3] + 1) * lp, 0));
+  const inkTops = single
+    ? [startY + (inks[0][2] - band[0]) * lp]
+    : inks.map((_, i) => startY + inks.slice(0, i).reduce((h, ink) => h + (ink[3] + 1) * lp, 0));
   return (
     <>
       {lines.map((line, i) => {

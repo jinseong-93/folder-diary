@@ -1,6 +1,7 @@
 // 숫자 키 오른쪽에 작게 찍는 글자. 지금 입력 모드에 따라 바뀐다(한글이 기본).
 import { useSyncExternalStore } from 'react';
 import { SYMBOL_PAGES } from '../input/symbols';
+import { LABEL_INK } from './keyLabels.generated';
 import type { KeyId } from './layout';
 
 /** sym0, sym1…: 기호 모드의 각 쪽 */
@@ -66,4 +67,17 @@ export function useKeyLabelMode() {
     },
     () => mode,
   );
+}
+
+/**
+ * 한 모드의 글자들이 함께 쓰는 세로 띠 [줄 위에서의 시작, 높이] (글꼴 픽셀).
+ * 키마다 잉크를 따로 가운데 맞추면 pqrs처럼 아래로 내려가는 글자가 위로 뜨고 _와 -가 똑같아 보였다(2026-12-16).
+ * 모든 키가 이 띠를 숫자 가운데에 맞춰 같은 기준선에 앉는다.
+ */
+export function labelBand(labels: string[][]): [number, number] {
+  const inks = labels.filter((l) => l.length === 1 && l[0] !== 'DOT').map((l) => LABEL_INK[l[0]]).filter(Boolean);
+  if (!inks.length) return [0, 0];
+  const top = Math.min(...inks.map((i) => i[2]));
+  const bottom = Math.max(...inks.map((i) => i[2] + i[3]));
+  return [top, bottom - top];
 }
