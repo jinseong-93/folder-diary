@@ -1,5 +1,5 @@
 # 목업 합치기: make-mockups.js가 찍은 화면에 갈무리 문구와 도트 테두리를 씌워 design/mockup/에 저장한다. 사용: python3 scripts/make-mockups.py <찍은 화면 폴더>
-# 색은 폰 그림(v3)에 있는 색만 쓴다. 문구는 갈무리11을 제 크기(12px)로 찍어 정수배로 키운다(도트가 흐려지지 않게).
+# 색은 폰 그림(v4)에 있는 색만 쓴다. 문구는 갈무리11을 제 크기(12px)로 찍어 정수배로 키운다(도트가 흐려지지 않게).
 import sys
 from pathlib import Path
 
@@ -12,12 +12,12 @@ OUT.mkdir(parents=True, exist_ok=True)
 FONTS = ROOT / "node_modules" / "galmuri" / "dist"
 NATIVE = 12  # 갈무리11이 도트 격자에 딱 맞는 크기
 
-# v3 폰 그림의 색
-INK = (37, 35, 48)        # 외곽선
-PALE = (238, 230, 236)    # 몸체 밝은 면
-LILAC = (201, 190, 204)   # 몸체
-SHADE = (160, 149, 172)   # 몸체 그늘
-BEIGE = (227, 203, 179)   # 앱 바탕
+# v4 폰 그림의 색
+INK = (0x15, 0x21, 0x3B)    # 액정 틀(남색)
+PALE = (0xF4, 0xFC, 0xFF)   # 몸체 밝은 면
+LILAC = (0xCD, 0xEB, 0xF5)  # 몸체 (하늘색, 이름은 지난 v3의 연보라에서)
+SHADE = (0x7C, 0xBA, 0xD2)  # 몸체 그늘
+BEIGE = (0x1B, 0x2A, 0x5C)  # 앱 바탕 (남색, 이름은 지난 v3의 베이지에서)
 
 W, H = 1320, 2868          # 6.9인치 앱스토어 스크린샷
 SCREEN = (1020, 2214)      # make-mockups.js의 340×738×3
@@ -93,7 +93,7 @@ def phone_crop(path):
 
 def banner():
     BW, BH = 2560, 1440
-    canvas = Image.new("RGBA", (BW, BH), PALE + (255,))
+    canvas = Image.new("RGBA", (BW, BH), LILAC + (255,))
     phones = [phone_crop(RAW / f"trio-{i}.png") for i in (1, 2, 3)]
     gap = 60
     total = sum(p.width for p in phones) + gap * (len(phones) - 1)

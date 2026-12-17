@@ -1,5 +1,5 @@
-# 앱 아이콘: 32×32 1x 격자에 폰 덮개 가까이 본 모습(스피커, 얇은 액정 틀, 연두 액정 위 속이 찬 편지봉투)을 직접 찍는다.
-# 색은 폰 그림(v3)과 액정 글자색만. 결과: design/pixel/app-icon@1x.png, @8x 미리보기, assets/icon.png(1024, 32배), assets/favicon.png(64)
+# 앱 아이콘: 32×32 1x 격자에 폰 덮개 가까이 본 모습(스피커, 얇은 액정 틀, 파랑 액정 위 속이 찬 편지봉투)을 직접 찍는다.
+# 색은 폰 그림(v4)과 액정 글자색만. 결과: design/pixel/app-icon@1x.png, @8x 미리보기, assets/icon.png(1024, 32배), assets/favicon.png(64)
 # 실행: python3 scripts/make-app-icon.py
 from pathlib import Path
 from PIL import Image
@@ -7,19 +7,18 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 N = 32
 C = lambda h: tuple(int(h[i : i + 2], 16) for i in (1, 3, 5))
-OUTLINE = C("#252330")
-LID = C("#e4dae4")
-LID_HI = C("#eee6ec")
-LID_HI2 = C("#fcf6ef")
-LID_SH = C("#c9becc")
-LID_SH2 = C("#a095ac")
-BEZEL = C("#bec7c9")
-BEZEL_HI = C("#d8dcdf")
-SOFT_HI = C("#dad4dd")
-LCD = C("#c8c55e")
-LCD_SH = C("#989744")
-LCD_SH2 = C("#a6a442")
-INK = C("#34420e")
+OUTLINE = C("#15213b")  # 액정 틀(남색)
+LID = C("#cdebf5")
+LID_HI = C("#f4fcff")
+LID_SH = C("#a8d8ea")
+LID_SH2 = C("#7cbad2")
+BEZEL = C("#15213b")
+BEZEL_HI = C("#2c3d60")
+SOFT_HI = C("#2c3d60")
+LCD = C("#8fd3f5")
+LCD_SH = LCD  # v4 액정은 그늘 없이 한 색
+LCD_SH2 = LCD
+INK = C("#0b2a4f")  # 파랑 액정 글자색
 
 im = Image.new("RGB", (N, N), LID)
 px = im.load()
@@ -54,7 +53,7 @@ rect(FX0 + 1, FY0 + 1, FX1 - 1, FY0 + 1, SOFT_HI)
 rect(FX0 + 1, FY0 + 1, FX0 + 1, FY1 - 1, BEZEL_HI)
 for x, y in [(FX0, FY0), (FX1, FY0), (FX0, FY1), (FX1, FY1)]:
     px[x, y] = LID  # 둥근 모서리
-# 액정: 안쪽 윤곽선 → 바탕 → 위·왼쪽 그늘(v3 액정과 같은 방식)
+# 액정: 안쪽 윤곽선 → 바탕 → 위·왼쪽 그늘(v4 액정은 한 색)
 LX0, LY0, LX1, LY1 = FX0 + 2, FY0 + 2, FX1 - 2, FY1 - 2
 rect(LX0, LY0, LX1, LY1, OUTLINE)
 rect(LX0 + 1, LY0 + 1, LX1 - 1, LY1 - 1, LCD)
@@ -76,9 +75,9 @@ for i in range(half - 1):
     px[ex + 1 + i, y] = LCD
     px[ex + ew - 2 - i, y] = LCD
 
-# 색 검사: v3 그림의 색과 액정 글자색만
-v3 = set(Image.open(ROOT / "design/pixel/phone-open-v3@1x.png").convert("RGB").getdata()) | {INK}
-odd = set(im.getdata()) - v3
+# 색 검사: v4 그림의 색과 액정 글자색만
+v4 = set(Image.open(ROOT / "design/pixel/phone-open-v4@1x.png").convert("RGB").getdata()) | {INK}
+odd = set(im.getdata()) - v4
 assert not odd, odd
 
 im.save(ROOT / "design/pixel/app-icon@1x.png")

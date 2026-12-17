@@ -26,9 +26,9 @@ const shots = [
   ['trio-3', [], { ...letters([read]), 'settings.v1': JSON.stringify({ body: 'mint', lcd: 'amber' }) }, SMALL],
 ];
 
-// 수신 램프(#48a277)는 0.3초만 켜져 찍는 사이 꺼질 수 있다. 찍힌 그림에 램프 색이 있을 때까지 몇 번 다시 찍는다
+// 수신 램프(#2fb37a)는 0.3초만 켜져 찍는 사이 꺼질 수 있다. 찍힌 그림에 램프 색이 있을 때까지 몇 번 다시 찍는다
 const hasLamp = (file) =>
-  execFileSync('python3', ['-c', 'import sys;from PIL import Image;print((72,162,119) in set(Image.open(sys.argv[1]).convert("RGB").getdata()))', file]).toString().trim() === 'True';
+  execFileSync('python3', ['-c', 'import sys;from PIL import Image;print((47,179,122) in set(Image.open(sys.argv[1]).convert("RGB").getdata()))', file]).toString().trim() === 'True';
 
 for (const [name, keys, seed, [VW, VH, DPR]] of shots) {
   const file = path.join(RAW, `${name}.png`);
