@@ -8,4 +8,8 @@ describe('app_config', () => {
   it('홈 화면 이름은 CFBundleDisplayName으로 따로 정한다', () => {
     expect(app.expo.ios.infoPlist.CFBundleDisplayName).toBe('80바이트 일기');
   });
+  it('번들 ID와 EAS 프로젝트가 저장소에 있어 맥에서 따로 고치지 않아도 빌드된다', () => {
+    expect(app.expo.ios.bundleIdentifier).toBe('com.rlawlstjd.folderdiary');
+    expect(app.expo.extra.eas.projectId).toMatch(/^[0-9a-f-]{36}$/);
+  });
 });

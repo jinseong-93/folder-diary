@@ -13,7 +13,8 @@
       },
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "bundleIdentifier": "com.rlawlstjd.folderdiary"
     },
     "android": {
       "adaptiveIcon": {
@@ -39,6 +40,11 @@
       ],
       "expo-sharing"
     ],
-    "backgroundColor": "#1b2a5c"
+    "backgroundColor": "#1b2a5c",
+    "extra": {
+      "eas": {
+        "projectId": "48bcc111-7d9f-4f57-857c-738811b7f8a9"
+      }
+    }
   }
 }
