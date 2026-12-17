@@ -42,9 +42,9 @@ STATUS 대기열이 비었을 때만 `docs/개발-순서.md`를 열어 다음 �
 ## 프로젝트 규칙 (모두 이유를 붙인다)
 
 ### 화면과 그림
-- 앱은 **새 폰 그림(v3, 86×182도트)**을 쓴다. Gemini로 뽑은 그림(`design/source/gemini-phone-v3.webp`)을 `scripts/make-phone-v3.py`가 도트 격자로 정리해 그림(`design/pixel/phone-open-v3@1x.png`)과 좌표(`src/phone/layout.generated.ts`, `scripts/layout.json`)를 함께 만든다. 좌표를 손으로 고치지 말고 스크립트를 고친다. — 이유: 그림과 터치 영역이 어긋나지 않게. 직접 코드로 찍은 v2는 납작하고 품질이 낮다는 피드백으로 바꿨다(2026-12-02).
-- 폰 이미지는 **정수배, 최근접 이웃 방식으로만** 확대한다. 배율은 폰 전체가 노치·홈 바를 뺀 영역에 들어가는 가장 큰 정수배(아이폰 미니 12배). 폰을 잘라 보이지 않는다. — 이유: 소수배나 보간은 픽셀을 들쭉날쭉하거나 흐리게 만든다. 위아래를 자르니 이상하다는 피드백(2026-12-01)이 있었다.
-- 색은 **폰 그림(v3)에 있는 색과 액정 글자색(#34420e, #e8ee8c)만** 쓴다. 예외는 설정의 액정 색·본체 색뿐이고, 스크립트가 만든 표(`lcdThemes.generated.ts`, `body-themes.json`)에서만 가져온다. — 이유: 다른 색이 섞이면 폰 그림과 따로 논다.
+- 앱은 **폰 그림 v4(128×272도트)**를 쓴다. `scripts/make-phone-v4.py`가 1x 격자에 직접 찍어 열린·닫힌·폴더 사이 그림(`design/pixel/phone-*-v4@1x.png`)과 좌표(`src/phone/layout.generated.ts`, `scripts/layout.json`, `fold.generated.ts`), 본체 색 표(`scripts/body-palette.json`)를 함께 만든다. 좌표를 손으로 고치지 말고 스크립트를 고친다. — 이유: 그림과 터치 영역이 어긋나지 않게. v3(Gemini 그림 정리)는 폰·글꼴이 구닥다리 같다는 피드백으로 바꿨다(2026-12-17). 아이폰 미니에서 폰 도트 1칸 = 액정 도트 1칸(8px)이라 그림과 글자가 한 격자에 선다.
+- 폰 이미지는 **정수배, 최근접 이웃 방식으로만** 확대한다. 배율은 폰 전체가 노치·홈 바를 뺀 영역에 들어가는 가장 큰 정수배(아이폰 미니 8배). 폰을 잘라 보이지 않는다. — 이유: 소수배나 보간은 픽셀을 들쭉날쭉하거나 흐리게 만든다. 위아래를 자르니 이상하다는 피드백(2026-12-01)이 있었다.
+- 색은 **폰 그림(v4)에 있는 색과 액정 테마 표의 글자색·반전색만** 쓴다. 예외는 설정의 액정 색·본체 색뿐이고, 스크립트가 만든 표(`lcdThemes.generated.ts`, `body-themes.json`)에서만 가져온다. — 이유: 다른 색이 섞이면 폰 그림과 따로 논다.
 - 노치·다이내믹 아일랜드와 홈 바 자리(안전 영역 밖)에는 폰을 그리지 않는다 (`react-native-safe-area-context`). — 이유: 시계·배터리 표시와 겹친다.
 - 작은 그림(아이콘, 편지봉투)은 **Python으로 1x 격자에 직접 픽셀을 찍어** 만든다. 그림자 → 덩어리 → 음영 → 외곽선 순서로 찍는다. — 이유: 손으로 대충 그리거나 큰 그림을 줄이면 외곽선이 뭉개진다.
 - 이미지 생성 AI 결과는 **바로 넣지 않고** 1x 격자에 맞춰 다시 만든다. — 이유: 픽셀 크기가 들쭉날쭉하고 워터마크가 남는다.
@@ -139,11 +139,11 @@ src/prototype/     준비 단계 기기 시험(R3)용. 0단계 판정 뒤 지움
 scripts/           이미지·소리·글자 표·키 글자 크기·앱 아이콘·스토어 스크린샷·목업 생성, 화면 검사, 반응 시간 측정
 docs/qa/           입력 봇·반응 시간 기록, 연출 검토 결과
 assets/            폰 이미지(phone/, 생성물), 소리(sounds/, 생성물), 앱 아이콘
-design/pixel/      픽셀 폰. phone-open-v3가 앱에서 쓰는 폰(스크립트 생성), phone-closed-v3·phone-fold-1~3은 닫힌 폰과 폴더 사이 그림(make-phone-fold.py). v2(코드로 찍은 폰)와 phone-open/closed@1x(첫 원본)는 지난 그림
+design/pixel/      픽셀 폰. *-v4가 앱에서 쓰는 폰(make-phone-v4.py 생성). v3(Gemini 정리, make-phone-v3.py·make-phone-fold.py), v2, phone-open/closed@1x(첫 원본)는 지난 그림
 design/illustration/  비교용, 사용 안 함
 design/store/      앱스토어 스크린샷 (make-store-shots.js 생성)
 design/mockup/     문구·테두리를 씌운 목업 5장과 가로 배너 (make-mockups.js 생성, 예시 데이터는 scripts/sample-data.js)
-design/source/     이미지 생성 원본 (워터마크 있음, 앱에 바로 쓰지 않음). gemini-phone-v3가 v3의 원본, *-alt는 고르지 않은 후보
+design/source/     이미지 생성 원본 (워터마크 있음, 앱에 바로 쓰지 않음). gemini-phone-v3가 지난 v3의 원본, *-alt는 고르지 않은 후보
 ```
 
 ## 코딩 컨벤션
