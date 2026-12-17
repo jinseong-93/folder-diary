@@ -34,23 +34,25 @@ BODIES = {
 }
 
 # ── 설계 (도트) ──
-LID = (3, 3, 122, 118, 16, 8)        # x, y, w, h, 위 모서리, 아래 모서리 (3~120줄)
-BASE = (3, 127, 122, 143, 10, 18)    # 127~269줄
-HINGES = [(8, 117, 31, 15), (89, 117, 31, 15), (40, 119, 48, 12)]  # 양옆은 덮개, 가운데는 몸체 쪽
-SPEAKER = (52, 9, 24, 3)
-BEZEL = (10, 15, 108, 86)
-LCD = (14, 19, 100, 76)
-LOGO_Y = 112                          # 덮개 아래쪽 돋을새김 글자 기준선
-SOFT = [(10, 139, 30, 11), (88, 139, 30, 11)]
-CALL = [("call", 10, 154, 30, 12, "green"), ("end", 88, 154, 30, 12, "red")]
-NAV = (64, 153, 20, 8)               # 중심 x, y, 바깥 반지름, OK 반지름
-COLS, ROWS = (7, 46, 85), (179, 200, 221, 242)
-KW, KH = 36, 18
+# 2026-12-17 키패드를 줄이고 액정을 키움(사용자 "글씨가 도트라 잘 안 보인다"). 아이폰 미니에서 액정 글자 도트 8 → 9px
+LID = (3, 3, 122, 146, 16, 8)        # x, y, w, h, 위 모서리, 아래 모서리 (3~148줄)
+BASE = (3, 153, 122, 117, 10, 18)    # 153~269줄
+HINGES = [(8, 145, 31, 15), (89, 145, 31, 15), (40, 147, 48, 12)]  # 양옆은 덮개, 가운데는 몸체 쪽
+SPEAKER = (52, 7, 24, 3)
+BEZEL = (5, 12, 118, 120)
+LCD = (7, 15, 114, 114)
+LOGO_Y = 142                          # 덮개 아래쪽 돋을새김 글자 기준선
+SOFT = [(10, 161, 30, 10), (88, 161, 30, 10)]
+CALL = [("call", 10, 175, 30, 11, "green"), ("end", 88, 175, 30, 11, "red")]
+NAV = (64, 173, 18, 7)               # 중심 x, y, 바깥 반지름, OK 반지름
+COLS, ROWS = (7, 46, 85), (195, 212, 229, 246)
+KW, KH = 36, 15
 DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
 DIGIT_DX, LABEL_DX = 5, 12
-CLOSED_LID = (3, 129, 122, 134, 8, 18)  # 닫힌 덮개 바깥면 (129~262줄, 아래로 몸체 끝이 조금 보인다)
-OUTER = (41, 168, 46, 26)               # 바깥 액정 화면
-LAMP = (61, 155, 6, 2)
+DIGIT_BASE = 12                       # 키 위에서 숫자 기준선까지
+CLOSED_LID = (3, 155, 122, 108, 8, 18)  # 닫힌 덮개 바깥면 (155~262줄, 아래로 몸체 끝이 조금 보인다)
+OUTER = (41, 192, 46, 26)               # 바깥 액정 화면
+LAMP = (61, 180, 6, 2)
 
 
 # ── 도구 ──
@@ -166,14 +168,14 @@ def base():
     cx, cy, R, r = NAV
     d.ellipse((cx - R, cy - R + 1, cx + R, cy + R + 1), fill=hx(C["keyside"]), outline=hx(C["line"]))
     d.ellipse((cx - R, cy - R, cx + R, cy + R - 1), fill=hx(C["key"]), outline=hx(C["line"]))
-    for dx, dy, pts in ((0, -15, [(0, 0), (-2, 2), (2, 2)]), (0, 13, [(0, 2), (-2, 0), (2, 0)]), (-15, -2, [(0, 2), (2, 0), (2, 4)]), (13, -2, [(2, 2), (0, 0), (0, 4)])):
+    for dx, dy, pts in ((0, -R + 4, [(0, 0), (-2, 2), (2, 2)]), (0, R - 6, [(0, 2), (-2, 0), (2, 0)]), (-R + 4, -2, [(0, 2), (2, 0), (2, 4)]), (R - 6, -2, [(2, 2), (0, 0), (0, 4)])):
         d.polygon([(cx + dx + px, cy + dy + py) for px, py in pts], fill=hx(C["label"]))
     d.ellipse((cx - r, cy - r, cx + r, cy + r - 1), fill=hx(C["body"]), outline=hx(C["line"]))
     text(d, (cx - 5, cy + 3), "OK", "keytext")
     for i, dg in enumerate(DIGITS):
         x, y = COLS[i % 3], ROWS[i // 3]
         key(d, (x, y, KW, KH), 8)
-        text(d, (x + DIGIT_DX, y + 13), dg, "keytext", F9)
+        text(d, (x + DIGIT_DX, y + DIGIT_BASE), dg, "keytext", F9)
     return im
 
 
@@ -215,9 +217,10 @@ def squash(ly, y0, y1, new_h, anchor):
 def edge_on():
     """옆에서 본 덮개 (폴더가 똑바로 섰을 때): 얇은 막대"""
     im, d = layer()
-    rr(d, (2, 110, 124, 7), 3, "mid")
-    d.line((5, 111, 122, 111), fill=hx(C["hi"]))
-    d.line((5, 113, 122, 113), fill=hx(C["body"]))
+    y = HINGES[0][1] - 7
+    rr(d, (2, y, 124, 7), 3, "mid")
+    d.line((5, y + 1, 122, y + 1), fill=hx(C["hi"]))
+    d.line((5, y + 3, 122, y + 3), fill=hx(C["body"]))
     return im
 
 
@@ -227,9 +230,9 @@ lid_out = lid_outside(CLOSED_LID)
 lid_h = LID[1] + LID[3]  # 덮개 아래 끝 다음 줄
 frames = {
     "open": frame(body, lid_in),
-    "fold-3": frame(body, squash(lid_in, 0, lid_h - 1, 70, "bottom")),
+    "fold-3": frame(body, squash(lid_in, 0, lid_h - 1, 86, "bottom")),
     "fold-2": frame(body, edge_on()),
-    "fold-1": frame(body, squash(lid_out, HINGES[0][1], CLOSED_LID[1] + CLOSED_LID[3] - 1, 80, "top")),
+    "fold-1": frame(body, squash(lid_out, HINGES[0][1], CLOSED_LID[1] + CLOSED_LID[3] - 1, 70, "top")),
     "closed": frame(body, lid_out),
 }
 names = {"open": "phone-open-v4", "closed": "phone-closed-v4", "fold-1": "phone-fold-1-v4", "fold-2": "phone-fold-2-v4", "fold-3": "phone-fold-3-v4"}
@@ -268,7 +271,7 @@ for i, dg in enumerate(DIGITS):
     # 키 사이 틈(가로 3도트, 세로 3도트)의 가운데까지 터치
     keys.append({"id": dg, "visual": rect(x, y, KW, KH), "touch": rect(x, y, KW, KH, (3 if c == 0 else 1, 1, 3 if c == 2 else 2, 2))})
     l, t, r_, b = F9.getbbox(dg, anchor="ls")
-    digit_box[dg] = {"x": x + DIGIT_DX + l, "y": y + 13 + t, "w": r_ - l, "h": b - t}
+    digit_box[dg] = {"x": x + DIGIT_DX + l, "y": y + DIGIT_BASE + t, "w": r_ - l, "h": b - t}
     label_box[dg] = {"x": x + LABEL_DX, "y": y + 2, "w": KW - LABEL_DX - 2, "h": KH - 5}
 
 layout = {"phone": {"w": W, "h": H}, "lcd": dict(zip("xywh", LCD)), "keys": keys, "digitBox": digit_box, "labelBox": label_box}
