@@ -5,7 +5,7 @@ import { PixelRatio, Platform, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useSettings } from '../data/settings';
 import { InkContext, LCD_COLS, LcdBox, LcdInverseLine, LcdText, LINE_H, lineTop, MARGIN_X, RightText, TEXT_WIDTH } from '../lcd/Lcd';
-import { LCD_THEMES } from '../lcd/lcdThemes.generated';
+import { LCD_BASE, LCD_THEMES } from '../lcd/lcdThemes.generated';
 import { CellProvider } from '../phone/Phone';
 import { wrapText } from '../text/measure';
 import { clearShare, usePendingShare } from './share';
@@ -38,7 +38,7 @@ export default function ShareHost() {
   }, [card]);
 
   if (!card) return null;
-  const theme = LCD_THEMES[settings.lcd] ?? LCD_THEMES.green;
+  const theme = LCD_THEMES[settings.lcd] ?? LCD_THEMES[LCD_BASE];
   const lines = wrapText(card.text, TEXT_WIDTH);
   const footerY = lineTop(1 + lines.length) + 3;
   const inner = { w: LCD_COLS, h: footerY + LINE_H };

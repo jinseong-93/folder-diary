@@ -4,7 +4,7 @@ import { syncArrivalNotices } from '../arrival/notify';
 import { exportBackup } from '../data/exportText';
 import { setSetting, useSettings } from '../data/settings';
 import { previewRingtone, RINGTONES, warnFeedback } from '../feedback';
-import { LCD_THEMES } from '../lcd/lcdThemes.generated';
+import { LCD_BASE, LCD_THEMES } from '../lcd/lcdThemes.generated';
 import NumberMenu from '../lcd/NumberMenu';
 import { canUseBiometric } from '../lock/store';
 import { useNav } from '../nav/Navigator';
@@ -47,7 +47,7 @@ export default function Settings() {
           },
         },
         {
-          label: `액정 색: ${(LCD_THEMES[s.lcd] ?? LCD_THEMES.green).name}`,
+          label: `액정 색: ${(LCD_THEMES[s.lcd] ?? LCD_THEMES[LCD_BASE]).name}`,
           onSelect: () => setSetting('lcd', nextOf(LCD_KEYS, s.lcd)),
         },
         {

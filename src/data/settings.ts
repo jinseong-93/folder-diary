@@ -1,6 +1,8 @@
 // 설정 값(키보드, 알림, 수신음, 액정 색, 본체 색, 글자 크기, 잠금). 기기에만 저장하고, 바뀌면 보고 있는 화면에 바로 알린다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { LCD_BASE } from '../lcd/lcdThemes.generated';
+import { BODY_BASE } from '../phone/phoneImages.generated';
 
 /** keypad: 폰 키패드(천지인), modern: 요즘 키보드(아이폰 기본 키보드) */
 export type Keyboard = 'keypad' | 'modern';
@@ -23,7 +25,7 @@ export type Settings = {
   faceId: boolean;
 };
 
-export const DEFAULT_SETTINGS: Settings = { keyboard: 'keypad', notify: true, ringtone: 0, lcd: 'green', body: 'silver', textSize: 'normal', lock: false, faceId: false };
+export const DEFAULT_SETTINGS: Settings = { keyboard: 'keypad', notify: true, ringtone: 0, lcd: LCD_BASE, body: BODY_BASE, textSize: 'normal', lock: false, faceId: false };
 export const SETTINGS_KEY = 'settings.v1';
 /** 처음 키보드 설정만 따로 저장하던 이름 (2026-12-08). 읽기만 한다 */
 const LEGACY_KEYBOARD_KEY = 'keyboard.v1';

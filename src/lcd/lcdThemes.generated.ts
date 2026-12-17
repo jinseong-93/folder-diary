@@ -1,7 +1,8 @@
 // 자동 생성 파일. 직접 고치지 말고 scripts/make-lcd-themes.py를 실행한다.
-// 액정 안쪽 칸(폰 그림 1도트 단위), 그늘 칸 [x, y, 길이, 그늘 번호], 테마별 색.
+// 액정 안쪽 칸(폰 그림 1도트 단위), 그늘 칸 [x, y, 길이, 그늘 번호], 테마별 색. LCD_BASE는 폰 그림 그대로인 테마.
 
-export const LCD_INNER = {"x": 9, "y": 18, "w": 68, "h": 52};
-export const LCD_SHADE_RUNS: [number, number, number, number][] = [[9, 18, 1, 1], [10, 18, 67, 0], [9, 19, 1, 0], [76, 19, 1, 0], [9, 69, 1, 2], [76, 69, 1, 2]];
+export const LCD_BASE = "blue";
+export const LCD_INNER = {"x": 14, "y": 19, "w": 100, "h": 76};
+export const LCD_SHADE_RUNS: [number, number, number, number][] = [];
 export type LcdTheme = { name: string; screen: string; ink: string; inverse: string; shades: string[] };
-export const LCD_THEMES: Record<string, LcdTheme> = {"green": {"name": "연두", "screen": "#c8c55e", "ink": "#34420e", "inverse": "#e8ee8c", "shades": ["#989744", "#9f9d4a", "#a6a442"]}, "blue": {"name": "파랑", "screen": "#7fb4cc", "ink": "#0f2b42", "inverse": "#d9eff8", "shades": ["#5f8799", "#658fa2", "#648ea1"]}, "amber": {"name": "주황", "screen": "#e0a24a", "ink": "#472407", "inverse": "#fde7bd", "shades": ["#a87937", "#b2803b", "#b1803a"]}, "mono": {"name": "흑백", "screen": "#c3c8bc", "ink": "#25272b", "inverse": "#eef1ea", "shades": ["#92968d", "#9b9f95", "#9a9e94"]}};
+export const LCD_THEMES: Record<string, LcdTheme> = {"blue": {"name": "파랑", "screen": "#8fd3f5", "ink": "#0b2a4f", "inverse": "#e3f6ff", "shades": []}, "green": {"name": "연두", "screen": "#c8c55e", "ink": "#34420e", "inverse": "#e8ee8c", "shades": []}, "amber": {"name": "주황", "screen": "#e0a24a", "ink": "#472407", "inverse": "#fde7bd", "shades": []}, "mono": {"name": "흑백", "screen": "#c3c8bc", "ink": "#25272b", "inverse": "#eef1ea", "shades": []}};

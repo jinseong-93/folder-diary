@@ -10,25 +10,26 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-BG = (0xE3, 0xCB, 0xB3)
-# 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v3.py)
+BG = (0x1B, 0x2A, 0x5C)
+# 좌표는 그림과 함께 생성된 scripts/layout.json에서 읽는다 (scripts/make-phone-v4.py)
 LAYOUT = json.loads((ROOT / "scripts/layout.json").read_text(encoding="utf-8"))
 PW, PH = LAYOUT["phone"]["w"], LAYOUT["phone"]["h"]
 EXTRA = sys.argv[3:]
 CLOSED = "closed" in EXTRA
 # theme:<이름> 액정 색을 바꾼 화면. 액정 안쪽 전체를 앱이 칠하므로 안쪽 사각형을 액정으로 보고, 그 테마 색만 허용한다
-THEME = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("theme:")), "green")
-BODY = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("body:")), "silver")
 FOLD = json.loads((ROOT / "scripts/fold.json").read_text(encoding="utf-8"))
 THEMES = json.loads((ROOT / "scripts/lcd-themes.json").read_text(encoding="utf-8"))
+BASE_BODY = json.loads((ROOT / "scripts/body-palette.json").read_text(encoding="utf-8"))["base"]
+THEME = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("theme:")), THEMES["base"])
+BODY = next((a.split(":", 1)[1] for a in EXTRA if a.startswith("body:")), BASE_BODY)
 T = THEMES["themes"][THEME]
 if CLOSED:
     LCD = tuple(FOLD["outerLcd"][k] for k in "xywh")
-elif THEME != "green":
+elif THEME != THEMES["base"]:
     LCD = tuple(THEMES["inner"][k] for k in "xywh")
 else:
     LCD = tuple(LAYOUT["lcd"][k] for k in "xywh")
-SOURCE = "phone-closed-v3" if CLOSED else "phone-open-v3"
+SOURCE = "phone-closed-v4" if CLOSED else "phone-open-v4"
 VIEW = (0, 0, PW, PH)  # 새 폰은 전체를 보여 준다
 C = lambda h: tuple(int(h[i : i + 2], 16) for i in (1, 3, 5))
 TEXT = C(T["ink"])
@@ -101,7 +102,8 @@ def main():
                 ok += tp[L + sx * k + k // 2, T + sy * k + k // 2] == sp[sx, sy]
         return ok / tot
 
-    ratio, left, top = max((block_match(left + dx, top + dy), left + dx, top + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+    # 같은 점수면 어긋남이 적은 쪽(0)을 고른다. 배율이 크면 ±1이 모두 100%가 되어, 큰 쪽을 고르면 액정 경계가 한 칸 밀려 섞인 색으로 잡혔다(2026-12-17)
+    ratio, _, left, top = max((block_match(left + dx, top + dy), -abs(dx) - abs(dy), left + dx, top + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
     palette = set(sp[x, y] for x in range(PW) for y in range(PH))
     blended = total = 0
     for Y in range(top + vy * k, top + (vy + vh) * k):
@@ -127,7 +129,7 @@ def main():
     # render_palette_only: 액정 안 색은 액정 바탕색, 글자색, 반전색, 또는 그 사이 섞인 색만
     # (테두리 1픽셀은 반 픽셀 위상 때문에 액정 틀 색이 섞일 수 있어 뺀다)
     lcd_bg = {sp[x, y] for x in range(LCD[0], LCD[0] + LCD[2]) for y in range(LCD[1], LCD[1] + LCD[3])}
-    if THEME != "green":
+    if THEME != THEMES["base"]:
         lcd_bg = {C(T["screen"]), *(C(h) for h in T["shades"])}
     anchors = list(lcd_bg) + [TEXT, TEXT_INV]
     odd = 0

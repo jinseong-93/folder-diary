@@ -1,0 +1,92 @@
+{
+ "colors": {
+  "bg": "#1b2a5c",
+  "shadow": "#111b40",
+  "hi": "#f4fcff",
+  "body": "#cdebf5",
+  "mid": "#a8d8ea",
+  "lo": "#7cbad2",
+  "line": "#24506b",
+  "key": "#f6fcfe",
+  "keyside": "#99cde0",
+  "keytext": "#183650",
+  "label": "#4f7f97",
+  "bezel": "#15213b",
+  "bezelhi": "#2c3d60",
+  "screen": "#8fd3f5",
+  "green": "#2fb37a",
+  "red": "#ff5b78"
+ },
+ "roles": [
+  "hi",
+  "body",
+  "mid",
+  "lo",
+  "line",
+  "keyside",
+  "label"
+ ],
+ "base": "sky",
+ "bodies": {
+  "sky": {
+   "name": "하늘",
+   "colors": {
+    "hi": "#f4fcff",
+    "body": "#cdebf5",
+    "mid": "#a8d8ea",
+    "lo": "#7cbad2",
+    "line": "#24506b",
+    "keyside": "#99cde0",
+    "label": "#4f7f97"
+   }
+  },
+  "silver": {
+   "name": "은색",
+   "colors": {
+    "hi": "#fbfbfc",
+    "body": "#e2e3e8",
+    "mid": "#c7c9d1",
+    "lo": "#9fa2ae",
+    "line": "#3a3d4a",
+    "keyside": "#b9bcc6",
+    "label": "#6b6f7c"
+   }
+  },
+  "pink": {
+   "name": "분홍",
+   "colors": {
+    "hi": "#fff6f8",
+    "body": "#f8d3dc",
+    "mid": "#efb3c2",
+    "lo": "#d98aa0",
+    "line": "#6b2e45",
+    "keyside": "#e8a9b9",
+    "label": "#a35a72"
+   }
+  },
+  "mint": {
+   "name": "민트",
+   "colors": {
+    "hi": "#f3fdf8",
+    "body": "#c9efdc",
+    "mid": "#a2dfc3",
+    "lo": "#72c4a0",
+    "line": "#1f5a46",
+    "keyside": "#93d6b8",
+    "label": "#4d8a72"
+   }
+  },
+  "cream": {
+   "name": "크림",
+   "colors": {
+    "hi": "#fffcef",
+    "body": "#f6eac4",
+    "mid": "#ecd79b",
+    "lo": "#d7b86c",
+    "line": "#5a3f1c",
+    "keyside": "#e3cd8f",
+    "label": "#8c6e3c"
+   }
+  }
+ }
+}

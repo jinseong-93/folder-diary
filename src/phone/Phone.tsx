@@ -3,17 +3,17 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Image, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { InkContext } from '../lcd/Lcd';
-import { LCD_INNER, LCD_SHADE_RUNS, LCD_THEMES } from '../lcd/lcdThemes.generated';
+import { LCD_BASE, LCD_INNER, LCD_SHADE_RUNS, LCD_THEMES } from '../lcd/lcdThemes.generated';
 import { KEY_LABELS, labelBand, useKeyLabelMode } from './keyLabels';
 import { LABEL_INK } from './keyLabels.generated';
 import { LAMP, OUTER_LCD } from './fold.generated';
 import type { FoldFrame } from './fold';
-import { PHONE_BODIES } from './phoneImages.generated';
+import { BG_COLOR, BODY_BASE, BODY_INK, LAMP_COLOR, PHONE_BODIES } from './phoneImages.generated';
 import { DIGIT_BOX, KEY_AREAS, LABEL_BOX, LCD, LCD_DOTS, PHONE_H, PHONE_W, VIEW, type KeyId, type Rect } from './layout';
 
 
-export const BG_COLOR = '#e3cbb3';
-const FRAME_NAMES = Object.keys(PHONE_BODIES.silver) as FoldFrame[];
+export { BG_COLOR };
+const FRAME_NAMES = Object.keys(PHONE_BODIES[BODY_BASE]) as FoldFrame[];
 /**
  * 액정 색별 글자색 묶음. 렌더마다 새로 만들면 키를 누를 때마다(눌림 표시로 폰이 다시 그려짐)
  * 액정 안 글자가 모두 다시 그려져 키 반응이 약 2ms 느려졌다(2026-12-08 perf_key_latency).
@@ -61,11 +61,12 @@ type Props = {
   body?: string;
 };
 
-export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen, lcdTheme = 'green', body = 'silver' }: Props) {
-  const frames = PHONE_BODIES[body as keyof typeof PHONE_BODIES] ?? PHONE_BODIES.silver;
-  const theme = LCD_THEMES[lcdTheme] ?? LCD_THEMES.green;
-  const paint = lcdTheme !== 'green' && !!LCD_THEMES[lcdTheme];
-  const ink = INKS[lcdTheme] ?? INKS.green;
+export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 'open', outer, lampOn, onOpen, lcdTheme = LCD_BASE, body = BODY_BASE }: Props) {
+  const frames = PHONE_BODIES[body as keyof typeof PHONE_BODIES] ?? PHONE_BODIES[BODY_BASE];
+  const bodyInk = BODY_INK[body] ?? BODY_INK[BODY_BASE];
+  const theme = LCD_THEMES[lcdTheme] ?? LCD_THEMES[LCD_BASE];
+  const paint = lcdTheme !== LCD_BASE && !!LCD_THEMES[lcdTheme];
+  const ink = INKS[lcdTheme] ?? INKS[LCD_BASE];
   const open = fold === 'open';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -158,12 +159,12 @@ export default function Phone({ children, onKeyDown, onKeyUp, onKeyLong, fold = 
             </InkContext.Provider>
           ) : null}
           {open && labels.map(([id, lines]) => (
-            <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} band={band} />
+            <KeyLabel key={`${labelMode}-${id}`} id={id} lines={lines} k={k} pr={pr} lp={labelLp} band={band} color={bodyInk.label} />
           ))}
           {open &&
             pressed &&
             KEY_AREAS.filter((a) => a.id === pressed).map((a) => (
-              <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed]} />
+              <View key={a.id} pointerEvents="none" style={[styles.abs, box(a.visual), styles.pressed, { backgroundColor: bodyInk.line }]} />
             ))}
           {open && KEY_AREAS.map((a) => {
             const down = () => {
@@ -209,7 +210,7 @@ function labelFit(id: KeyId, lines: string[], k: number, band: [number, number])
 }
 
 /** 숫자 오른쪽 글자 자리에, 숫자와 세로 가운데를 맞춰 글자를 쓴다 */
-function KeyLabel({ id, lines, k, pr, lp, band }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number; band: [number, number] }) {
+function KeyLabel({ id, lines, k, pr, lp, band, color }: { id: KeyId; lines: string[]; k: number; pr: number; lp: number; band: [number, number]; color: string }) {
   const d = DIGIT_BOX[id];
   const room = LABEL_BOX[id];
   if (!d || !room) return null;
@@ -218,7 +219,7 @@ function KeyLabel({ id, lines, k, pr, lp, band }: { id: KeyId; lines: string[]; 
 
   if (lines[0] === 'DOT') {
     const size = 2 * lp; // 자모 획(글꼴 1픽셀)의 두 배 크기 점
-    return <View pointerEvents="none" style={[styles.dot, { left: roomX / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
+    return <View pointerEvents="none" style={[styles.dot, { backgroundColor: color, left: roomX / pr, top: Math.round(centerY - size / 2) / pr, width: size / pr, height: size / pr }]} />;
   }
 
   const inks = lines.map((l) => LABEL_INK[l]);
@@ -240,7 +241,7 @@ function KeyLabel({ id, lines, k, pr, lp, band }: { id: KeyId; lines: string[]; 
             key={line}
             pointerEvents="none"
             numberOfLines={1}
-            style={[styles.label, { left: (roomX - inkLeft * lp) / pr, top: top / pr, fontSize: (8 * lp) / pr, lineHeight: (9 * lp) / pr }]}
+            style={[styles.label, { color, left: (roomX - inkLeft * lp) / pr, top: top / pr, fontSize: (8 * lp) / pr, lineHeight: (9 * lp) / pr }]}
           >
             {line}
           </Text>
@@ -295,10 +296,11 @@ const styles = StyleSheet.create({
   abs: { position: 'absolute' },
   lcd: { overflow: 'hidden' },
   hidden: { display: 'none' },
-  // 수신 램프 켜짐: v3 그림의 초록(통화 키 색)
-  lamp: { backgroundColor: '#48a277' },
-  // 키 눌림: 폰 윤곽선 색(#413d4a)을 옅게 덮어 어둡게 보이게 한다.
-  pressed: { backgroundColor: 'rgba(65, 61, 74, 0.28)' },
-  label: { position: 'absolute', fontFamily: 'Galmuri7', color: '#413d4a', includeFontPadding: false },
-  dot: { position: 'absolute', backgroundColor: '#413d4a' },
+  // 수신 램프 켜짐: 폰 그림의 초록(통화 키 색)
+  lamp: { backgroundColor: LAMP_COLOR },
+  // 키 눌림: 본체 윤곽선 색을 옅게 덮어 어둡게 보이게 한다 (색은 본체 색을 따라 그릴 때 넣는다)
+  pressed: { opacity: 0.28 },
+  // 키 글자 색은 본체 색을 따라 그릴 때 넣는다 (scripts/body-palette.json의 label)
+  label: { position: 'absolute', fontFamily: 'Galmuri7', includeFontPadding: false },
+  dot: { position: 'absolute' },
 });
