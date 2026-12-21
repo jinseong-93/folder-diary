@@ -6,15 +6,15 @@ import { LCD_DOTS } from '../../phone/layout';
 
 afterEach(() => applyTextSize('normal'));
 
-test('보통: 100×101, 본문 7줄', () => {
+test('보통: 100×88, 본문 6줄', () => {
   applyTextSize('normal');
-  expect([LCD_COLS, LCD_ROWS, LINE_COUNT, BODY_LINES, TEXT_WIDTH, TEXT_SIZE]).toEqual([100, 101, 9, 7, 96, 'normal']);
+  expect([LCD_COLS, LCD_ROWS, LINE_COUNT, BODY_LINES, TEXT_WIDTH, TEXT_SIZE]).toEqual([100, 88, 8, 6, 96, 'normal']);
 });
 
-test('크게: 87×91, 본문 6줄, 폰 격자도 같이 바뀐다', () => {
+test('크게: 87×80, 본문 5줄, 폰 격자도 같이 바뀐다', () => {
   applyTextSize('large');
-  expect([LCD_COLS, LCD_ROWS, LINE_COUNT, BODY_LINES, TEXT_WIDTH, TEXT_SIZE]).toEqual([87, 91, 8, 6, 83, 'large']);
-  expect(LCD_DOTS).toEqual({ w: 87, h: 91 });
+  expect([LCD_COLS, LCD_ROWS, LINE_COUNT, BODY_LINES, TEXT_WIDTH, TEXT_SIZE]).toEqual([87, 80, 7, 5, 83, 'large']);
+  expect(LCD_DOTS).toEqual({ w: 87, h: 80 });
 });
 
 test('격자 값을 모듈 맨 위에서 계산해 두지 않는다 (글자 크기를 바꿔도 따라가게)', () => {
